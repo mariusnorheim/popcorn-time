@@ -30,7 +30,7 @@ describe("TMDB image size variants", () => {
       const matches = [...src.matchAll(/image\.tmdb\.org\/t\/p\/([A-Za-z0-9]+)/g)];
       expect(matches.length).toBeGreaterThan(0);
       for (const m of matches) {
-        expect(VALID_SIZES.has(m[1]), `invalid TMDB size "${m[1]}" in ${rel}`).toBe(true);
+        expect(VALID_SIZES.has(m[1] ?? ""), `invalid TMDB size "${m[1]}" in ${rel}`).toBe(true);
       }
     });
   }
