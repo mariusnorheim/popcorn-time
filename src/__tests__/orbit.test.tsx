@@ -107,13 +107,34 @@ it("retries the first page after a failed request", async () => {
 
 it("preserves unreadable watchlist data when saving another title", async () => {
   const key = "popcorn-time.watchlist";
-  const stored = JSON.stringify([{ id: 42, title: "An earlier format" }]);
+  const stored = "invalid JSON";
   localStorage.setItem(key, stored);
   render(<Home />);
   await screen.findByText("Past Lives");
   fireEvent.click(screen.getByText("Watchlist", { selector: ".save" }));
   expect(screen.getByText("Saved")).toBeInTheDocument();
   expect(localStorage.getItem(key)).toBe(stored);
+});
+
+it("loads valid titles and preserves unfamiliar entries on save", async () => {
+  const key = "popcorn-time.watchlist";
+  const old = { id: 42, title: "An earlier format" };
+  const valid = { id: 12, type: "tv", name: "Taboo", year: 2017, poster: null };
+  localStorage.setItem(key, JSON.stringify([old, valid]));
+  render(<Home />);
+  await screen.findByText("Past Lives");
+  fireEvent.click(screen.getByText("Watchlist", { selector: ".save" }));
+  fireEvent.click(
+    within(screen.getByRole("navigation", { name: "Library" })).getByText(
+      "Watchlist",
+    ),
+  );
+  expect(screen.getAllByRole("article")).toHaveLength(2);
+  expect(JSON.parse(localStorage.getItem(key)!)).toEqual([
+    expect.objectContaining({ name: "Interstellar" }),
+    valid,
+    old,
+  ]);
 });
 
 it("returns focus to the library after the opening card is removed", async () => {

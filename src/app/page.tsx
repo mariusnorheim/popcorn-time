@@ -188,7 +188,6 @@ function Results({
 }
 
 const storageKey = "popcorn-time.watchlist";
-const savedTitles = movieSchema.array();
 
 export default function HomePage() {
   const [section, setSection] = useState<Section>("movie");
@@ -199,6 +198,7 @@ export default function HomePage() {
   const [query, setQuery] = useState("");
   const [current, setCurrent] = useState<Movie | null>(null);
   const [watchlist, setWatchlist] = useState<Movie[]>([]);
+  const unknownEntries = useRef<unknown[]>([]);
   const [temporary, setTemporary] = useState(false);
   const saved = (movie: Movie) =>
     watchlist.some((m) => keyFor(m) === keyFor(movie));
@@ -206,11 +206,20 @@ export default function HomePage() {
   useEffect(() => {
     function read() {
       try {
-        setWatchlist(
-          savedTitles.parse(
-            JSON.parse(localStorage.getItem(storageKey) ?? "[]"),
-          ),
+        const entries: unknown = JSON.parse(
+          localStorage.getItem(storageKey) ?? "[]",
         );
+        if (!Array.isArray(entries))
+          throw new Error("Unknown watchlist format");
+        const titles: Movie[] = [];
+        const unknown: unknown[] = [];
+        for (const entry of entries) {
+          const parsed = movieSchema.safeParse(entry);
+          if (parsed.success) titles.push(parsed.data);
+          else unknown.push(entry);
+        }
+        unknownEntries.current = unknown;
+        setWatchlist(titles);
         setTemporary(false);
       } catch {
         setTemporary(true);
@@ -231,7 +240,10 @@ export default function HomePage() {
     // Never replace a watchlist we couldn't read.
     if (temporary) return;
     try {
-      localStorage.setItem(storageKey, JSON.stringify(next));
+      localStorage.setItem(
+        storageKey,
+        JSON.stringify([...next, ...unknownEntries.current]),
+      );
     } catch {
       setTemporary(true);
     }
