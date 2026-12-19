@@ -1,194 +1,134 @@
-import React from "react";
+import { useRef, useEffect } from "react";
 
-export type MediaType = "movie" | "tv";
 export type SortMode = "trending" | "popular" | "top_rated";
 export type TimeWindow = "day" | "week";
-
-export type Genre = {
-  id: number;
-  name: string;
-};
+export type Genre = { id: number; name: string };
 
 type Props = {
-  mediaType: MediaType;
-  setMediaType: (v: MediaType) => void;
   sort: SortMode;
-  setSort: (v: SortMode) => void;
-  timeWindow: TimeWindow;
-  setTimeWindow: (v: TimeWindow) => void;
-  query: string;
-  setQuery: (v: string) => void;
+  setSort: (sort: SortMode) => void;
+  period: TimeWindow;
+  setPeriod: (period: TimeWindow) => void;
   genres: Genre[];
-  selectedGenreIds: number[];
-  toggleGenreId: (id: number) => void;
+  selected: number[];
+  setSelected: (ids: number[]) => void;
 };
 
-function SegmentedButton({
-  active,
-  children,
-  onClick,
-}: {
-  active: boolean;
-  children: React.ReactNode;
-  onClick: () => void;
-}) {
+function Chevron() {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={[
-        "px-3 py-1.5 text-sm font-medium transition",
-        "focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950",
-        active
-          ? "bg-slate-100 text-slate-900 shadow-sm"
-          : "text-slate-200 hover:bg-white/10",
-      ].join(" ")}
-    >
-      {children}
-    </button>
+    <svg aria-hidden="true" viewBox="0 0 24 24">
+      <path d="m6 9 6 6 6-6" />
+    </svg>
   );
 }
 
-function Chip({
-  active,
-  children,
-  onClick,
-}: {
-  active: boolean;
-  children: React.ReactNode;
-  onClick: () => void;
-}) {
+export default function FilterBar({
+  sort,
+  setSort,
+  period,
+  setPeriod,
+  genres,
+  selected,
+  setSelected,
+}: Props) {
+  const menu = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    function outside(event: PointerEvent) {
+      if (
+        menu.current &&
+        event.target instanceof Node &&
+        !menu.current.contains(event.target)
+      )
+        menu.current.open = false;
+    }
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, []);
+  const label =
+    selected.length > 1
+      ? `${selected.length} genres`
+      : (genres.find((g) => g.id === selected[0])?.name ?? "All genres");
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={[
-        "rounded-full border px-3 py-1 text-sm transition",
-        "focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950",
-        active
-          ? "border-cyan-300/60 bg-cyan-400/15 text-cyan-100"
-          : "border-white/10 bg-white/5 text-slate-200 hover:bg-white/10",
-      ].join(" ")}
-    >
-      {children}
-    </button>
-  );
-}
-
-export default function FilterBar(props: Props) {
-  const isTrending = props.sort === "trending";
-  const isSearching = props.query.trim().length > 0;
-  const placeholderForType =
-    props.mediaType === "movie"
-      ? "Search movies (title or actor)…"
-      : "Search TV shows (title or actor)…";
-
-  return (
-    <div className="sticky top-0 z-20 border-b border-white/10 bg-slate-950 backdrop-blur">
-      <div className="container mx-auto px-4 py-3">
-        <div className="flex flex-col gap-3">
-          {/* Search */}
-          <div className="flex items-center gap-2">
-            <div className="relative w-full">
-              <input
-                value={props.query}
-                onChange={(e) => props.setQuery(e.target.value)}
-                placeholder={placeholderForType}
-                className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2 pr-10 text-sm text-slate-100 placeholder:text-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
-              />
-              {isSearching ? (
-                <button
-                  type="button"
-                  onClick={() => props.setQuery("")}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg px-2 py-1 text-xs text-slate-300 hover:bg-white/10"
-                >
-                  Clear
-                </button>
-              ) : null}
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            {/* Media type tabs */}
-            <div className="inline-flex overflow-hidden rounded-lg border border-white/10 bg-white/5">
-              <SegmentedButton
-                active={props.mediaType === "movie"}
-                onClick={() => props.setMediaType("movie")}
-              >
-                Movies
-              </SegmentedButton>
-              <SegmentedButton
-                active={props.mediaType === "tv"}
-                onClick={() => props.setMediaType("tv")}
-              >
-                TV
-              </SegmentedButton>
-            </div>
-
-            {/* Sort + time */}
-            <div className="inline-flex overflow-hidden rounded-lg border border-white/10 bg-white/5">
-              <SegmentedButton
-                active={props.sort === "trending"}
-                onClick={() => props.setSort("trending")}
-              >
-                Trending
-              </SegmentedButton>
-              <SegmentedButton
-                active={props.sort === "popular"}
-                onClick={() => props.setSort("popular")}
-              >
-                Popular
-              </SegmentedButton>
-              <SegmentedButton
-                active={props.sort === "top_rated"}
-                onClick={() => props.setSort("top_rated")}
-              >
-                Top rated
-              </SegmentedButton>
-            </div>
-
-            {/* Time window (only for trending) */}
-            {isTrending ? (
-              <div className="inline-flex overflow-hidden rounded-lg border border-white/10 bg-white/5">
-                <SegmentedButton
-                  active={props.timeWindow === "day"}
-                  onClick={() => props.setTimeWindow("day")}
-                >
-                  Today
-                </SegmentedButton>
-                <SegmentedButton
-                  active={props.timeWindow === "week"}
-                  onClick={() => props.setTimeWindow("week")}
-                >
-                  This week
-                </SegmentedButton>
-              </div>
-            ) : (
-              <div className="text-sm text-slate-300">
-                {isSearching
-                  ? "Genres are disabled while searching."
-                  : "Tip: add a genre (multi-select)"}
-              </div>
-            )}
-          </div>
-
-          {/* Genres */}
-          {!isTrending && !isSearching && props.genres.length > 0 ? (
-            <div className="flex flex-wrap gap-2">
-              {props.genres.map((g) => (
-                <Chip
-                  key={g.id}
-                  active={props.selectedGenreIds.includes(g.id)}
-                  onClick={() => props.toggleGenreId(g.id)}
-                >
+    <div className="toolbar">
+      <nav aria-label="Sort titles">
+        <button
+          aria-pressed={sort === "trending"}
+          onClick={() => setSort("trending")}
+        >
+          Trending
+        </button>
+        <button
+          aria-pressed={sort === "popular"}
+          onClick={() => setSort("popular")}
+        >
+          Popular
+        </button>
+        <button
+          aria-pressed={sort === "top_rated"}
+          onClick={() => setSort("top_rated")}
+        >
+          Top rated
+        </button>
+      </nav>
+      <div className="filters">
+        {sort === "trending" && (
+          <label className="period">
+            <select
+              aria-label="Time period"
+              value={period}
+              onChange={(e) =>
+                setPeriod(e.target.value === "day" ? "day" : "week")
+              }
+            >
+              <option value="week">This week</option>
+              <option value="day">Today</option>
+            </select>
+            <Chevron />
+          </label>
+        )}
+        {genres.length > 0 && (
+          <details
+            ref={menu}
+            className="genres"
+            onBlur={(e) => {
+              if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget))
+                e.currentTarget.open = false;
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                e.currentTarget.open = false;
+                e.currentTarget.querySelector("summary")?.focus();
+              }
+            }}
+          >
+            <summary>
+              {label}
+              <Chevron />
+            </summary>
+            <div className="genre-menu">
+              <button type="button" onClick={() => setSelected([])}>
+                All genres
+              </button>
+              {genres.map((g) => (
+                <label key={g.id}>
+                  <input
+                    type="checkbox"
+                    checked={selected.includes(g.id)}
+                    onChange={(e) =>
+                      setSelected(
+                        e.target.checked
+                          ? [...selected, g.id]
+                          : selected.filter((id) => id !== g.id),
+                      )
+                    }
+                  />
                   {g.name}
-                </Chip>
+                </label>
               ))}
             </div>
-          ) : null}
-        </div>
+          </details>
+        )}
       </div>
     </div>
   );
 }
-

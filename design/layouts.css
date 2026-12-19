@@ -1,6 +1,6 @@
 @font-face {
   font-family: dm-sans;
-  src: url(assets/dm-sans.woff2);
+  src: url(../public/dm-sans.woff2);
   font-weight: 200 900;
   font-display: swap;
 }
@@ -405,7 +405,7 @@ dialog p {
     linear-gradient(0deg, var(--bg), transparent 30%),
     linear-gradient(90deg, #070e18ec, transparent 75%),
     linear-gradient(#09101c77, transparent 30%),
-    url(assets/art0.webp) center 52% / cover;
+    url(../public/interstellar.webp) center 52% / cover;
 }
 .space .wrap {
   padding-block: clamp(55px, 5.5vw, 110px) 70px;
@@ -1061,7 +1061,7 @@ dialog p {
   .space {
     background:
       linear-gradient(0deg, var(--bg) 19%, transparent 64%, #09121ce6 98%),
-      url(assets/art0.webp) 68% top/auto 79% no-repeat;
+      url(../public/interstellar.webp) 68% top/auto 79% no-repeat;
   }
   .space .wrap {
     padding: 160px 0 25px;
