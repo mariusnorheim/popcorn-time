@@ -140,6 +140,56 @@ select {
     linear-gradient(#09101c99, transparent 35%),
     var(--art) 60% top / cover;
 }
+.daily-space {
+  position: relative;
+  isolation: isolate;
+  background: radial-gradient(ellipse at 72% 25%, #285061, var(--night) 70%);
+}
+.daily-art {
+  position: absolute;
+  z-index: -2;
+  inset: 0 0 0 22%;
+  mask-image: linear-gradient(90deg, transparent, black 28%);
+  overflow: hidden;
+}
+.daily-art img {
+  object-fit: cover;
+  object-position: center 34%;
+}
+.daily-space::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(0deg, var(--night), transparent 35%),
+    linear-gradient(90deg, #070e18f2, #070e18b8 38%, transparent 78%),
+    linear-gradient(#09101cbd, transparent 32%);
+}
+.daily-space h1 {
+  max-width: 15ch;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.daily-space p {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.daily-space .metadata {
+  flex-wrap: wrap;
+}
+@media (max-width: 570px) {
+  .daily-space::before {
+    background: linear-gradient(var(--night) 3%, #090f17bb 140px, transparent 225px, var(--night) 420px);
+  }
+  .daily-art {
+    inset: 96px 0 auto;
+    height: 340px;
+    mask-image: linear-gradient(transparent, black 30%, black 70%, transparent);
+  }
+}
 .spotlight {
   padding-block: clamp(55px, 5.5vw, 110px) 70px;
 }

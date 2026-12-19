@@ -12,6 +12,12 @@ import FilterBar, {
 } from "@components/filter-bar";
 import type Movie from "@models/movie";
 import { keyFor, movieSchema } from "@models/movie";
+import {
+  createWeeklyLoader,
+  type DailyPick,
+  loadDailyPick,
+  localDay,
+} from "~/lib/daily-pick";
 import { extractYear } from "~/lib/format-year";
 
 type Title = MovieResult | TvResult;
@@ -38,12 +44,14 @@ function Posters({ movies, open }: { movies: Movie[]; open: Open }) {
 
 function Results({
   params,
+  weekly,
   type,
   genres,
   filter,
   open,
 }: {
   params: string;
+  weekly?: ReturnType<typeof createWeeklyLoader>;
   type: Movie["type"];
   genres: Genre[];
   filter: number[];
@@ -61,12 +69,16 @@ function Results({
     const controller = new AbortController();
     async function load() {
       try {
-        const response = await fetch(`/api/tmdb?${params}&page=${page}`, {
-          signal: controller.signal,
-        });
-        if (!response.ok) throw new Error("Request failed");
-        const data: { results: Title[]; total_pages?: number } =
-          await response.json();
+        let data: { results: Title[]; total_pages?: number };
+        if (weekly && page === 1) {
+          data = await weekly(type);
+        } else {
+          const response = await fetch(`/api/tmdb?${params}&page=${page}`, {
+            signal: controller.signal,
+          });
+          if (!response.ok) throw new Error("Request failed");
+          data = await response.json();
+        }
         if (controller.signal.aborted) return;
         if (!Array.isArray(data.results)) throw new Error("Missing results");
         setItems((previous) => {
@@ -87,12 +99,14 @@ function Results({
       }
     }
     const delay = new URLSearchParams(params).has("q") ? 250 : 0;
-    const timer = setTimeout(() => void load(), delay);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    if (weekly && page === 1) void load();
+    else timer = setTimeout(() => void load(), delay);
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [loading, page, params]);
+  }, [loading, page, params, type, weekly]);
 
   // Trending does not accept a genre filter. Match the loaded pages locally.
   const movies: Movie[] = [];
@@ -190,6 +204,10 @@ function Results({
 const storageKey = "popcorn-time.watchlist";
 
 export default function HomePage() {
+  const [weekly] = useState(createWeeklyLoader);
+  const [daily, setDaily] = useState<
+    Partial<Record<Movie["type"], DailyPick | null>>
+  >({});
   const [section, setSection] = useState<Section>("movie");
   const [sort, setSort] = useState<SortMode>("trending");
   const [period, setPeriod] = useState<TimeWindow>("week");
@@ -273,6 +291,38 @@ export default function HomePage() {
   }
 
   const search = query.trim();
+  const featured =
+    section !== "watchlist" && !search && !selected.length ? section : null;
+  useEffect(() => {
+    if (!featured) return;
+    let timer: ReturnType<typeof setTimeout>;
+    let controller: AbortController;
+    function refresh(type: Movie["type"]) {
+      controller = new AbortController();
+      const { signal } = controller;
+      const now = new Date();
+      const midnight = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate() + 1,
+      );
+      timer = setTimeout(() => {
+        controller.abort();
+        refresh(type);
+      }, midnight.getTime() - now.getTime());
+      loadDailyPick(type, localDay(now), weekly, signal)
+        .catch(() => null)
+        .then((pick) => {
+          if (!signal.aborted) setDaily((prev) => ({ ...prev, [type]: pick }));
+        });
+    }
+    refresh(featured);
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [featured, weekly]);
+
   const params = new URLSearchParams({
     type: section,
     sort,
@@ -291,7 +341,8 @@ export default function HomePage() {
         navigate={navigate}
         query={query}
         setQuery={setQuery}
-        featured={!search && !selected.length}
+        featured={!!featured}
+        daily={featured ? daily[featured] : undefined}
         open={setCurrent}
         saved={saved}
         toggle={toggle}
@@ -334,6 +385,11 @@ export default function HomePage() {
             <Results
               key={params.toString()}
               params={params.toString()}
+              weekly={
+                !search && sort === "trending" && period === "week"
+                  ? weekly
+                  : undefined
+              }
               type={section}
               genres={genres}
               filter={sort === "trending" && !search ? selected : []}

@@ -33,6 +33,8 @@ export type MediaDetails = {
   vote_count: number;
   release_year: number | null;
   media_type: MediaType;
+  runtime?: number;
+  genre?: string;
   // TV-specific
   number_of_seasons?: number;
   number_of_episodes?: number;
@@ -90,6 +92,8 @@ export async function GET(req: Request) {
         vote_count: res.vote_count ?? 0,
         release_year: Number.isFinite(releaseYear) ? releaseYear : null,
         media_type: "movie",
+        runtime: res.runtime ?? undefined,
+        genre: res.genres?.[0]?.name,
         cast,
       };
 
@@ -128,6 +132,7 @@ export async function GET(req: Request) {
       vote_count: res.vote_count ?? 0,
       release_year: Number.isFinite(releaseYear) ? releaseYear : null,
       media_type: "tv",
+      genre: res.genres?.[0]?.name,
       number_of_seasons: res.number_of_seasons,
       number_of_episodes: res.number_of_episodes,
       cast,

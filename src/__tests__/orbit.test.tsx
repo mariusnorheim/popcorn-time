@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -49,7 +50,7 @@ afterEach(() => {
 
 it("keeps saved movies and series with the same numeric ID separate after reload", async () => {
   const { unmount } = render(<Home />);
-  fireEvent.click(screen.getByText("Watchlist", { selector: ".save" }));
+  fireEvent.click(await screen.findByText("Watchlist", { selector: ".save" }));
   fireEvent.click(screen.getByText("Series"));
   fireEvent.click(await screen.findByText("Twin Peaks"));
   await screen.findByText("Overview");
@@ -72,14 +73,14 @@ it("keeps saved movies and series with the same numeric ID separate after reload
 it("opens and saves the featured series independently of the movie", async () => {
   render(<Home />);
   fireEvent.click(screen.getByText("Series"));
-  expect(screen.getByText("6 seasons")).toBeInTheDocument();
-  fireEvent.click(screen.getByText("Watchlist", { selector: ".save" }));
+  expect(await screen.findByText("6 seasons")).toBeInTheDocument();
+  fireEvent.click(await screen.findByText("Watchlist", { selector: ".save" }));
   fireEvent.click(screen.getByText("View details"));
   const dialog = await screen.findByRole("dialog", { name: "Peaky Blinders" });
   expect(within(dialog).getByText("Saved")).toBeInTheDocument();
   fireEvent.click(screen.getByLabelText("Close modal"));
   fireEvent.click(screen.getByText("Movies"));
-  expect(screen.getByText("2h 49m")).toBeInTheDocument();
+  expect(await screen.findByText("2h 49m")).toBeInTheDocument();
   expect(screen.queryByText("Saved")).toBeNull();
   fireEvent.click(
     within(screen.getByRole("navigation", { name: "Library" })).getByText(
@@ -149,7 +150,7 @@ it("preserves unreadable watchlist data when saving another title", async () => 
   localStorage.setItem(key, stored);
   render(<Home />);
   await screen.findByText("Past Lives");
-  fireEvent.click(screen.getByText("Watchlist", { selector: ".save" }));
+  fireEvent.click(await screen.findByText("Watchlist", { selector: ".save" }));
   expect(screen.getByText("Saved")).toBeInTheDocument();
   expect(localStorage.getItem(key)).toBe(stored);
 });
@@ -161,7 +162,7 @@ it("loads valid titles and preserves unfamiliar entries on save", async () => {
   localStorage.setItem(key, JSON.stringify([old, valid]));
   render(<Home />);
   await screen.findByText("Past Lives");
-  fireEvent.click(screen.getByText("Watchlist", { selector: ".save" }));
+  fireEvent.click(await screen.findByText("Watchlist", { selector: ".save" }));
   fireEvent.click(
     within(screen.getByRole("navigation", { name: "Library" })).getByText(
       "Watchlist",
@@ -177,7 +178,7 @@ it("loads valid titles and preserves unfamiliar entries on save", async () => {
 
 it("returns focus to the library after the opening card is removed", async () => {
   render(<Home />);
-  fireEvent.click(screen.getByText("Watchlist", { selector: ".save" }));
+  fireEvent.click(await screen.findByText("Watchlist", { selector: ".save" }));
   fireEvent.click(
     within(screen.getByRole("navigation", { name: "Library" })).getByText(
       "Watchlist",
@@ -217,4 +218,45 @@ it("offers a broader search only when results are exhausted", async () => {
     await screen.findByText(/No matches found. Try a broader search/),
   ).toBeInTheDocument();
   expect(screen.queryByText("Load more")).toBeNull();
+});
+
+it("shares weekly trends with the grid and refreshes a live pick at local midnight", async () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date(2026, 11, 19, 23, 59, 59));
+  try {
+    const results = [1, 2].map((id) => ({
+      id,
+      media_type: "movie",
+      title: "Pick " + id,
+      poster_path: "/poster.jpg",
+      backdrop_path: "/scene.jpg",
+      release_date: "2000-01-01",
+      vote_average: 8,
+      vote_count: 200,
+      overview: "A story.",
+    }));
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url.includes("/genres")) return Response.json({ genres: [] });
+      if (url.includes("/details"))
+        return Response.json({ runtime: 120, genre: "Drama" });
+      return Response.json({ results, total_pages: 1 });
+    });
+    await act(async () => {
+      render(<Home />);
+    });
+    const banner = within(screen.getByRole("banner"));
+    const title = banner.getByRole("heading").textContent;
+    expect(title).toMatch(/^Pick [12]$/);
+    expect(banner.getByText("2h")).toBeInTheDocument();
+    expect(
+      fetchMock.mock.calls.filter(([url]) => url.includes("sort=trending")),
+    ).toHaveLength(1);
+    await act(async () => vi.advanceTimersByTimeAsync(1000));
+    expect(banner.getByRole("heading").textContent).not.toBe(title);
+    fireEvent.click(banner.getByText("Watchlist", { selector: ".save" }));
+    const [saved] = JSON.parse(localStorage.getItem("popcorn-time.watchlist")!);
+    expect(saved.name).toBe(banner.getByRole("heading").textContent);
+  } finally {
+    vi.useRealTimers();
+  }
 });

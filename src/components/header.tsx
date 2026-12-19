@@ -1,4 +1,6 @@
 import Image from "next/image";
+import { useState } from "react";
+import type { DailyPick } from "~/lib/daily-pick";
 import type Movie from "@models/movie";
 import { Rating } from "./card";
 
@@ -10,7 +12,7 @@ type Spotlight = {
   summary: string;
 };
 
-const picks: Record<Movie["type"], Spotlight> = {
+const fallbackPicks: Record<Movie["type"], Spotlight> = {
   movie: {
     title: {
       type: "movie",
@@ -47,6 +49,7 @@ type HeaderProps = {
   query: string;
   setQuery: (query: string) => void;
   featured: boolean;
+  daily?: DailyPick | null;
   open: (title: Movie) => void;
   saved: (title: Movie) => boolean;
   toggle: (title: Movie) => void;
@@ -69,23 +72,56 @@ export function SaveButton({
   );
 }
 
+function PickBackdrop({ pick }: { pick: DailyPick }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <div className="daily-art">
+      <Image
+        fill
+        unoptimized
+        loading="eager"
+        alt=""
+        className={failed ? "scale-110 opacity-40 blur-2xl" : undefined}
+        src={
+          failed
+            ? `https://image.tmdb.org/t/p/w500${pick.title.poster}`
+            : `https://image.tmdb.org/t/p/w1280${pick.backdrop}`
+        }
+        onError={(event) => {
+          if (failed) event.currentTarget.hidden = true;
+          else setFailed(true);
+        }}
+      />
+    </div>
+  );
+}
+
 export default function Header({
   section,
   navigate,
   query,
   setQuery,
   featured,
+  daily,
   open,
   saved,
   toggle,
 }: HeaderProps) {
-  const pick = featured && section !== "watchlist" ? picks[section] : null;
+  const loading = featured && daily === undefined;
+  const pick =
+    featured && !loading && section !== "watchlist"
+      ? (daily ?? fallbackPicks[section])
+      : null;
   const placeholder =
     section === "watchlist"
       ? "Search your watchlist"
       : "Search by title or actor";
   return (
-    <header className={pick ? "space" : undefined} data-section={section}>
+    <header
+      className={daily ? "daily-space" : pick ? "space" : undefined}
+      data-section={section}
+    >
+      {daily && <PickBackdrop key={daily.backdrop} pick={daily} />}
       <div className="orbit-wrap topbar">
         <button
           className="wordmark"
@@ -134,6 +170,21 @@ export default function Header({
           />
         </label>
       </div>
+      {loading && (
+        <div
+          className="orbit-wrap spotlight"
+          role="status"
+          aria-label="Loading tonight’s pick"
+        >
+          <div className="flex h-64 max-w-md flex-col justify-center gap-5 motion-safe:animate-pulse">
+            <div className="h-3 w-28 rounded bg-white/10" />
+            <div className="h-12 w-4/5 rounded-lg bg-white/10" />
+            <div className="h-4 w-1/2 rounded bg-white/5" />
+            <div className="h-14 rounded-lg bg-white/5" />
+            <div className="h-11 w-40 rounded-full bg-white/10" />
+          </div>
+        </div>
+      )}
       {pick && (
         <div className="orbit-wrap spotlight">
           <div className="kicker">
@@ -146,8 +197,8 @@ export default function Header({
           <div className="metadata">
             <Rating value={pick.title.rating} />
             <span>{pick.title.year}</span>
-            <span>{pick.length}</span>
-            <span>{pick.title.genre}</span>
+            {pick.length && <span>{pick.length}</span>}
+            {pick.title.genre && <span>{pick.title.genre}</span>}
           </div>
           <p>{pick.summary}</p>
           <div className="actions">
