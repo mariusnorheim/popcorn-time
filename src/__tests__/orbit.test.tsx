@@ -104,3 +104,58 @@ it("retries the first page after a failed request", async () => {
   await screen.findByText("Past Lives");
   expect(fetchMock.mock.calls[2]?.[0]).toBe(fetchMock.mock.calls[1]?.[0]);
 });
+
+it("preserves unreadable watchlist data when saving another title", async () => {
+  const key = "popcorn-time.watchlist";
+  const stored = JSON.stringify([{ id: 42, title: "An earlier format" }]);
+  localStorage.setItem(key, stored);
+  render(<Home />);
+  await screen.findByText("Past Lives");
+  fireEvent.click(screen.getByText("Watchlist", { selector: ".save" }));
+  expect(screen.getByText("Saved")).toBeInTheDocument();
+  expect(localStorage.getItem(key)).toBe(stored);
+});
+
+it("returns focus to the library after the opening card is removed", async () => {
+  render(<Home />);
+  fireEvent.click(screen.getByText("Watchlist", { selector: ".save" }));
+  fireEvent.click(
+    within(screen.getByRole("navigation", { name: "Library" })).getByText(
+      "Watchlist",
+    ),
+  );
+  const card = within(screen.getByRole("article")).getByRole("button");
+  card.focus();
+  fireEvent.click(card);
+  await screen.findByText("Overview");
+  fireEvent.click(screen.getByText("Saved"));
+  fireEvent.click(screen.getByLabelText("Close modal"));
+  expect(screen.queryByRole("article")).toBeNull();
+  expect(screen.getByRole("main")).toHaveFocus();
+});
+
+it("offers a broader search only when results are exhausted", async () => {
+  fetchMock
+    .mockResolvedValueOnce(
+      Response.json({ genres: [{ id: 1, name: "Sci-Fi" }] }),
+    )
+    .mockResolvedValueOnce(
+      Response.json({
+        results: [{ id: 42, title: "Past Lives" }],
+        total_pages: 2,
+      }),
+    )
+    .mockResolvedValueOnce(Response.json({ results: [], total_pages: 2 }));
+  render(<Home />);
+  await screen.findByText("Past Lives");
+  fireEvent.click(screen.getByText("All genres", { selector: "summary" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Sci-Fi" }));
+  expect(screen.getByRole("status")).toHaveTextContent(
+    "No matches in the titles loaded so far.",
+  );
+  fireEvent.click(screen.getByText("Load more"));
+  expect(
+    await screen.findByText(/No matches found. Try a broader search/),
+  ).toBeInTheDocument();
+  expect(screen.queryByText("Load more")).toBeNull();
+});

@@ -91,7 +91,8 @@ function OpenDialog({
     dialog?.showModal();
     return () => {
       dialog?.close();
-      if (opener instanceof HTMLElement) opener.focus();
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+      else document.querySelector("main")?.focus();
     };
   }, []);
 

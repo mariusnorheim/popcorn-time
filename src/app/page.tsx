@@ -166,9 +166,11 @@ function Results({
         ) : (
           <>
             {!movies.length &&
-              (hasMore
-                ? "No matches in the titles loaded so far."
-                : "No matches found.")}
+              (hasMore ? (
+                "No matches in the titles loaded so far."
+              ) : (
+                <p>No matches found. Try a broader search or adjust filters.</p>
+              ))}
             {hasMore && (
               <button
                 ref={sentinel}
@@ -209,6 +211,7 @@ export default function HomePage() {
             JSON.parse(localStorage.getItem(storageKey) ?? "[]"),
           ),
         );
+        setTemporary(false);
       } catch {
         setTemporary(true);
       }
@@ -225,6 +228,8 @@ export default function HomePage() {
       ? watchlist.filter((m) => keyFor(m) !== keyFor(movie))
       : [movie, ...watchlist];
     setWatchlist(next);
+    // Never replace a watchlist we couldn't read.
+    if (temporary) return;
     try {
       localStorage.setItem(storageKey, JSON.stringify(next));
     } catch {
@@ -280,7 +285,7 @@ export default function HomePage() {
         saved={saved(pick)}
         toggle={() => toggle(pick)}
       />
-      <main className="orbit-wrap">
+      <main className="orbit-wrap" tabIndex={-1}>
         {temporary && (
           <p role="status">
             Watchlist changes may only last until you reload this page.
@@ -324,6 +329,9 @@ export default function HomePage() {
           </>
         )}
       </main>
+      <footer className="orbit-wrap py-8 text-center text-xs text-slate-400">
+        This product uses the TMDB API but is not endorsed or certified by TMDB.
+      </footer>
       {current && (
         <DetailModal
           isOpen
