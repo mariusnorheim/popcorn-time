@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
 import React from "react";
-import DetailModal, { clearDetailsCache } from "../components/detail-modal";
+import DetailModal from "../components/detail-modal";
+import { clearDetailsCache } from "~/lib/media-details";
 import type { MediaDetails } from "../app/api/tmdb/details/route";
 
 // Mock fetch globally

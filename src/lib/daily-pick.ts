@@ -1,6 +1,6 @@
 import type { MovieResult, TvResult } from "moviedb-promise";
 import { z } from "zod";
-import type { MediaDetails } from "~/app/api/tmdb/details/route";
+import { loadDetails } from "./media-details";
 import type Movie from "@models/movie";
 import { movieSchema } from "@models/movie";
 import { extractYear } from "./format-year";
@@ -136,26 +136,24 @@ export async function loadDailyPick(
   if (!pick) return null;
 
   try {
-    const response = await fetch(
-      `/api/tmdb/details?type=${type}&id=${pick.title.id}`,
-      { signal: AbortSignal.any([signal, AbortSignal.timeout(3500)]) },
+    const {
+      runtime,
+      number_of_seasons: seasons,
+      genre,
+    } = await loadDetails(
+      type,
+      pick.title.id,
+      AbortSignal.any([signal, AbortSignal.timeout(3500)]),
     );
-    if (response.ok) {
-      const {
-        runtime,
-        number_of_seasons: seasons,
-        genre,
-      }: MediaDetails = await response.json();
-      pick.title.genre = genre;
-      if (type === "tv" && seasons)
-        pick.length = `${seasons} season${seasons === 1 ? "" : "s"}`;
-      if (type === "movie" && runtime) {
-        const hours = Math.floor(runtime / 60);
-        const minutes = runtime % 60;
-        pick.length = [hours && `${hours}h`, minutes && `${minutes}m`]
-          .filter(Boolean)
-          .join(" ");
-      }
+    pick.title.genre = genre;
+    if (type === "tv" && seasons)
+      pick.length = `${seasons} season${seasons === 1 ? "" : "s"}`;
+    if (type === "movie" && runtime) {
+      const hours = Math.floor(runtime / 60);
+      const minutes = runtime % 60;
+      pick.length = [hours && `${hours}h`, minutes && `${minutes}m`]
+        .filter(Boolean)
+        .join(" ");
     }
   } catch {
     // The trending result is usable without runtime or genre.

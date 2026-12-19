@@ -8,7 +8,7 @@ import {
   within,
 } from "@testing-library/react";
 import Home from "../app/page";
-import { clearDetailsCache } from "../components/detail-modal";
+import { clearDetailsCache } from "~/lib/media-details";
 
 const fetchMock = vi.fn();
 const result = { id: 157336, title: "Interstellar", genre_ids: [1] };

@@ -1,3 +1,4 @@
+import { clearDetailsCache } from "~/lib/media-details";
 import type { MovieResult, TvResult } from "moviedb-promise";
 import { afterEach, expect, it, vi } from "vitest";
 import { choosePick, loadDailyPick, localDay } from "~/lib/daily-pick";
@@ -22,6 +23,7 @@ const series: TvResult = {
 };
 const signal = new AbortController().signal;
 afterEach(() => {
+  clearDetailsCache();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   localStorage.clear();
