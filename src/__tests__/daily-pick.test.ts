@@ -1,7 +1,12 @@
 import { clearDetailsCache } from "~/lib/media-details";
 import type { MovieResult, TvResult } from "moviedb-promise";
 import { afterEach, expect, it, vi } from "vitest";
-import { choosePick, loadDailyPick, localDay } from "~/lib/daily-pick";
+import {
+  choosePick,
+  createWeeklyLoader,
+  loadDailyPick,
+  localDay,
+} from "~/lib/daily-pick";
 
 const day = localDay(new Date(2026, 11, 19));
 const movie: MovieResult = {
@@ -46,6 +51,8 @@ it("requires released, non-adult, well-rated titles with artwork and an overview
     { vote_count: 199 },
     { overview: " " },
     { backdrop_path: "" },
+    { backdrop_path: "invalid" },
+    { poster_path: "/invalid file" },
     { poster_path: "" },
     { title: "" },
   ].map((fields) => ({ ...movie, ...fields }));
@@ -147,4 +154,44 @@ it("does not record a pick if the user navigates away before details arrive", as
     ),
   ).rejects.toMatchObject({ name: "AbortError" });
   expect(localStorage.getItem("popcorn-time.picks.movie")).toBeNull();
+});
+
+it("retries incomplete details without changing the pinned title", async () => {
+  const weekly = vi.fn(async () => ({ results: [movie] }));
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockResolvedValueOnce(new Response(null, { status: 502 }))
+      .mockResolvedValueOnce(Response.json({ runtime: 90 })),
+  );
+  expect(
+    (await loadDailyPick("movie", day, weekly, signal))?.length,
+  ).toBeUndefined();
+  expect((await loadDailyPick("movie", day, weekly, signal))?.length).toBe(
+    "1h 30m",
+  );
+  expect(weekly).toHaveBeenCalledTimes(1);
+});
+
+it("cancels a shared weekly request only after both consumers have left", async () => {
+  const grid = new AbortController();
+  const header = new AbortController();
+  const loader = createWeeklyLoader();
+  const fetch = vi.fn(async (_url: string, init: RequestInit) => {
+    await new Promise<void>((resolve) =>
+      init.signal?.addEventListener("abort", () => resolve()),
+    );
+    throw new Error("aborted");
+  });
+  vi.stubGlobal("fetch", fetch);
+  const promises = [loader("tv", grid.signal), loader("tv", header.signal)];
+  await Promise.resolve();
+  expect(fetch).toHaveBeenCalledTimes(1);
+  const shared = fetch.mock.calls[0]![1].signal!;
+  header.abort();
+  expect(shared.aborted).toBe(false);
+  grid.abort();
+  expect(shared.aborted).toBe(true);
+  await Promise.allSettled(promises);
 });

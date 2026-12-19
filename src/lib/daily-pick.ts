@@ -15,41 +15,66 @@ export function localDay(date: Date) {
   );
 }
 
-// The grid and the featured title can request the same page in one render.
-export function createWeeklyLoader() {
-  const requests = new Map<Type, Promise<Page>>();
-  return (type: Type) => {
-    const cached = requests.get(type);
-    if (cached) return cached;
+async function fetchWeekly(type: Type, signal: AbortSignal) {
+  const response = await fetch(
+    `/api/tmdb?type=${type}&sort=trending&timeWindow=week&page=1`,
+    { signal },
+  );
+  if (!response.ok) throw new Error("Trending titles unavailable");
+  const data: Page = await response.json();
+  if (!Array.isArray(data.results)) throw new Error("Missing results");
+  return data;
+}
 
-    const page = Promise.resolve()
-      .then(() =>
-        fetch(`/api/tmdb?type=${type}&sort=trending&timeWindow=week&page=1`, {
-          signal: AbortSignal.timeout(10000),
-        }),
-      )
-      .then(async (response) => {
-        if (!response.ok) throw new Error("Trending titles unavailable");
-        const data: Page = await response.json();
-        if (!Array.isArray(data.results)) throw new Error("Missing results");
-        return data;
-      })
-      .finally(() => requests.delete(type));
-    requests.set(type, page);
-    return page;
+// The grid and the pick share a request until both have stopped using it.
+export function createWeeklyLoader() {
+  const requests = new Map<
+    Type,
+    { controller: AbortController; page: Promise<Page>; users: number }
+  >();
+  return (type: Type, signal: AbortSignal) => {
+    signal.throwIfAborted();
+    let pending = requests.get(type);
+    if (!pending) {
+      const controller = new AbortController();
+      const page = Promise.resolve().then(() => {
+        controller.signal.throwIfAborted();
+        return fetchWeekly(type, controller.signal);
+      });
+      pending = { controller, page, users: 0 };
+      requests.set(type, pending);
+    }
+    const request = pending;
+    request.users++;
+    function release() {
+      if (--request.users === 0) {
+        requests.delete(type);
+        request.controller.abort();
+      }
+    }
+    signal.addEventListener("abort", release, { once: true });
+    return request.page.finally(() => {
+      signal.removeEventListener("abort", release);
+      if (!signal.aborted) release();
+    });
   };
 }
 
+const artwork = z.string().regex(/^\/[\w.-]+$/);
 const pickSchema = z.object({
-  title: movieSchema,
-  summary: z.string().min(1),
-  backdrop: z.string().regex(/^\/[\w.-]+$/),
+  title: movieSchema.extend({
+    poster: artwork,
+    name: z.string().trim().min(1),
+  }),
+  summary: z.string().trim().min(1),
+  backdrop: artwork,
   length: z.string().optional(),
 });
 export type DailyPick = z.infer<typeof pickSchema>;
 const logSchema = z.object({
   day: z.number().int(),
   pick: pickSchema,
+  detailsLoaded: z.boolean(),
   recent: z.array(z.object({ day: z.number().int(), id: z.number().int() })),
 });
 type Log = z.infer<typeof logSchema>;
@@ -79,13 +104,8 @@ export function choosePick(
     const year = extractYear(date);
     if (
       !date ||
-      !item.id ||
-      !name?.trim() ||
       !year ||
-      !item.poster_path ||
-      !item.backdrop_path ||
       date > today ||
-      !item.overview?.trim() ||
       ("adult" in item && item.adult) ||
       !item.vote_average ||
       item.vote_average < 7 ||
@@ -93,7 +113,7 @@ export function choosePick(
     )
       return [];
 
-    const pick: DailyPick = {
+    const parsed = pickSchema.safeParse({
       title: {
         type,
         id: item.id,
@@ -102,13 +122,14 @@ export function choosePick(
         poster: item.poster_path,
         rating: item.vote_average,
       },
-      summary: item.overview.trim(),
+      summary: item.overview,
       backdrop: item.backdrop_path,
-    };
+    });
+    if (!parsed.success) return [];
     // A half point of rating offsets ten places in the trending list.
     return [
       {
-        pick,
+        pick: parsed.data,
         score: item.vote_average - rank * 0.05,
         last: recent.find((r) => r.id === item.id)?.day ?? -1,
       },
@@ -126,15 +147,18 @@ export async function loadDailyPick(
   signal: AbortSignal,
 ) {
   const log = readLog(type);
-  if (log?.day === day) return log.pick;
+  const pinned = log?.day === day ? log : null;
+  if (pinned?.detailsLoaded) return pinned.pick;
   const recent = (log?.recent ?? []).filter(
     (r) => r.day >= day - 7 && r.day < day,
   );
-  const { results } = await weekly(type);
+  const pick =
+    pinned?.pick ??
+    choosePick(type, (await weekly(type, signal)).results, day, recent);
   signal.throwIfAborted();
-  const pick = choosePick(type, results, day, recent);
   if (!pick) return null;
 
+  let detailsLoaded = false;
   try {
     const {
       runtime,
@@ -145,6 +169,7 @@ export async function loadDailyPick(
       pick.title.id,
       AbortSignal.any([signal, AbortSignal.timeout(3500)]),
     );
+    detailsLoaded = true;
     pick.title.genre = genre;
     if (type === "tv" && seasons)
       pick.length = `${seasons} season${seasons === 1 ? "" : "s"}`;
@@ -162,6 +187,7 @@ export async function loadDailyPick(
   const entry: Log = {
     day,
     pick,
+    detailsLoaded,
     recent: [{ day, id: pick.title.id }, ...recent],
   };
   try {

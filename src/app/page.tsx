@@ -71,7 +71,7 @@ function Results({
       try {
         let data: { results: Title[]; total_pages?: number };
         if (weekly && page === 1) {
-          data = await weekly(type);
+          data = await weekly(type, controller.signal);
         } else {
           const response = await fetch(`/api/tmdb?${params}&page=${page}`, {
             signal: controller.signal,
@@ -206,8 +206,8 @@ const storageKey = "popcorn-time.watchlist";
 export default function HomePage() {
   const [weekly] = useState(createWeeklyLoader);
   const [daily, setDaily] = useState<
-    Partial<Record<Movie["type"], DailyPick | null>>
-  >({});
+    { day: number } & Partial<Record<Movie["type"], DailyPick | null>>
+  >(() => ({ day: localDay(new Date()) }));
   const [section, setSection] = useState<Section>("movie");
   const [sort, setSort] = useState<SortMode>("trending");
   const [period, setPeriod] = useState<TimeWindow>("week");
@@ -294,34 +294,37 @@ export default function HomePage() {
   const featured =
     section !== "watchlist" && !search && !selected.length ? section : null;
   useEffect(() => {
-    if (!featured) return;
-    let timer: ReturnType<typeof setTimeout>;
-    let controller: AbortController;
-    function refresh(type: Movie["type"]) {
-      controller = new AbortController();
-      const { signal } = controller;
-      const now = new Date();
-      const midnight = new Date(
-        now.getFullYear(),
-        now.getMonth(),
-        now.getDate() + 1,
-      );
-      timer = setTimeout(() => {
-        controller.abort();
-        refresh(type);
-      }, midnight.getTime() - now.getTime());
-      loadDailyPick(type, localDay(now), weekly, signal)
-        .catch(() => null)
-        .then((pick) => {
-          if (!signal.aborted) setDaily((prev) => ({ ...prev, [type]: pick }));
-        });
+    const now = new Date();
+    const midnight = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() + 1,
+    );
+    function checkDay() {
+      const day = localDay(new Date());
+      if (day !== daily.day) setDaily({ day });
     }
-    refresh(featured);
+    const timer = setTimeout(checkDay, midnight.getTime() - now.getTime());
+    document.addEventListener("visibilitychange", checkDay);
     return () => {
-      controller.abort();
       clearTimeout(timer);
+      document.removeEventListener("visibilitychange", checkDay);
     };
-  }, [featured, weekly]);
+  }, [daily.day]);
+
+  useEffect(() => {
+    if (!featured) return;
+    const controller = new AbortController();
+    loadDailyPick(featured, daily.day, weekly, controller.signal)
+      .catch(() => null)
+      .then((pick) => {
+        if (!controller.signal.aborted)
+          setDaily((prev) =>
+            prev.day === daily.day ? { ...prev, [featured]: pick } : prev,
+          );
+      });
+    return () => controller.abort();
+  }, [daily.day, featured, weekly]);
 
   const params = new URLSearchParams({
     type: section,
