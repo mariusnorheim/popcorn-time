@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Popcorn Time · Layout studies</title>
+    <link rel="stylesheet" href="layouts.css" />
+  </head>
+  <body>
+    <main></main>
+    <footer>
+      <nav aria-label="Choose a layout"></nav>
+      <small
+        >Sample posters from TMDB. This product uses the TMDB API but is not
+        endorsed or certified by TMDB.</small
+      >
+    </footer>
+    <dialog aria-label="Title details"></dialog>
+    <script>
+      const icons = {
+        popcorn:
+          '<path d="M18 8a2 2 0 0 0 0-4 2 2 0 0 0-4 0 2 2 0 0 0-4 0 2 2 0 0 0-4 0 2 2 0 0 0 0 4" />\n  <path d="M10 22 9 8" />\n  <path d="m14 22 1-14" />\n  <path d="M20 8c.5 0 .9.4.8 1l-2.6 12c-.1.5-.7 1-1.2 1H7c-.6 0-1.1-.4-1.2-1L3.2 9c-.1-.6.3-1 .8-1Z" />',
+        search:
+          '<path d="m21 21-4.34-4.34" />\n  <circle cx="11" cy="11" r="8" />',
+        bookmark:
+          '<path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z" />',
+        star: '<path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z" />',
+        plus: '<path d="M5 12h14" />\n  <path d="M12 5v14" />',
+        check: '<path d="M20 6 9 17l-5-5" />',
+        "arrow-right": '<path d="M5 12h14" />\n  <path d="m12 5 7 7-7 7" />',
+        "arrow-up-right": '<path d="M7 7h10v10" />\n  <path d="M7 17 17 7" />',
+        sparkles:
+          '<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" />\n  <path d="M20 2v4" />\n  <path d="M22 4h-4" />\n  <circle cx="4" cy="20" r="2" />',
+        x: '<path d="M18 6 6 18" />\n  <path d="m6 6 12 12" />',
+        "chevron-down": '<path d="m6 9 6 6 6-6" />',
+        clapperboard:
+          '<path d="m12.296 3.464 3.02 3.956" />\n  <path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z" />\n  <path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />\n  <path d="m6.18 5.276 3.1 3.899" />',
+        tv: '<path d="m17 2-5 5-5-5" />\n  <rect width="20" height="15" x="2" y="7" rx="2" />',
+        film: '<rect width="18" height="18" x="3" y="3" rx="2" />\n  <path d="M7 3v18" />\n  <path d="M3 7.5h4" />\n  <path d="M3 12h18" />\n  <path d="M3 16.5h4" />\n  <path d="M17 3v18" />\n  <path d="M17 7.5h4" />\n  <path d="M17 16.5h4" />',
+        shuffle:
+          '<path d="m18 14 4 4-4 4" />\n  <path d="m18 2 4 4-4 4" />\n  <path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22" />\n  <path d="M2 6h1.972a4 4 0 0 1 3.6 2.2" />\n  <path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45" />',
+        flame:
+          '<path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4" />',
+        trophy:
+          '<path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2" />\n  <path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2" />\n  <path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3" />\n  <path d="M4 22h16" />\n  <path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z" />\n  <path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3" />',
+        "trending-up":
+          '<path d="M16 7h6v6" />\n  <path d="m22 7-8.5 8.5-5-5L2 17" />',
+        compass:
+          '<circle cx="12" cy="12" r="10" />\n  <path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z" />',
+        library:
+          '<path d="m16 6 4 14" />\n  <path d="M12 6v14" />\n  <path d="M8 8v12" />\n  <path d="M4 4v16" />',
+        "dice-5":
+          '<rect width="18" height="18" x="3" y="3" rx="2" ry="2" />\n  <path d="M16 8h.01" />\n  <path d="M8 8h.01" />\n  <path d="M8 16h.01" />\n  <path d="M16 16h.01" />\n  <path d="M12 12h.01" />',
+        play: '<path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" />',
+        "circle-play":
+          '<path d="M9 9.003a1 1 0 0 1 1.517-.859l4.997 2.997a1 1 0 0 1 0 1.718l-4.997 2.997A1 1 0 0 1 9 14.996z" />\n  <circle cx="12" cy="12" r="10" />',
+        moon: '<path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" />',
+        tickets:
+          '<path d="m3.173 8.18 11-5a2 2 0 0 1 2.647.993L18.56 8" />\n  <path d="M6 10V8" />\n  <path d="M6 14v1" />\n  <path d="M6 19v2" />\n  <rect x="2" y="8" width="20" height="13" rx="2" />',
+      };
+      const catalog = [
+        {
+          id: 0,
+          poster:
+            "https://image.tmdb.org/t/p/w400/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg",
+          title: "Dune: Part Two",
+          year: 2024,
+          genre: "Sci-Fi",
+          rating: 8.2,
+          duration: "2h 46m",
+          actor: "Timothée Chalamet",
+          description:
+            "Paul joins the Fremen as a choice between love and the fate of the universe draws near.",
+          series: false,
+        },
+        {
+          id: 1,
+          poster:
+            "https://image.tmdb.org/t/p/w400/wTnV3PCVW5O92JMrFvvrRcV39RU.jpg",
+          title: "The Wild Robot",
+          year: 2024,
+          genre: "Animation",
+          rating: 8.4,
+          duration: "1h 42m",
+          actor: "Lupita Nyong’o",
+          description:
+            "A stranded robot learns the ways of a remote island and raises an orphaned gosling.",
+          series: false,
+        },
+        {
+          id: 2,
+          poster:
+            "https://image.tmdb.org/t/p/w400/k3waqVXSnvCZWfJYNtdamTgTtTA.jpg",
+          title: "Past Lives",
+          year: 2023,
+          genre: "Romance",
+          rating: 7.7,
+          duration: "1h 46m",
+          actor: "Greta Lee",
+          description:
+            "Two childhood friends from Seoul reconnect in New York after decades apart.",
+          series: false,
+        },
+        {
+          id: 3,
+          poster:
+            "https://image.tmdb.org/t/p/w400/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg",
+          title: "Oppenheimer",
+          year: 2023,
+          genre: "Drama",
+          rating: 8.1,
+          duration: "3h",
+          actor: "Cillian Murphy",
+          description:
+            "A physicist reckons with the consequences of his work on the Manhattan Project.",
+          series: false,
+        },
+        {
+          id: 4,
+          poster:
+            "https://image.tmdb.org/t/p/w400/eWdyYQreja6JGCzqHWXpWHDrrPo.jpg",
+          title: "The Grand Budapest Hotel",
+          year: 2014,
+          genre: "Comedy",
+          rating: 8,
+          duration: "1h 40m",
+          actor: "Ralph Fiennes",
+          description:
+            "A concierge and his loyal lobby boy are caught up in a battle over a family fortune.",
+          series: false,
+        },
+        {
+          id: 5,
+          poster:
+            "https://image.tmdb.org/t/p/w400/x2FJsf1ElAgr63Y3PNPtJrcmpoe.jpg",
+          title: "Arrival",
+          year: 2016,
+          genre: "Sci-Fi",
+          rating: 7.6,
+          duration: "1h 56m",
+          actor: "Amy Adams",
+          description:
+            "A linguist learns an alien language that changes the way she sees time.",
+          series: false,
+        },
+        {
+          id: 6,
+          poster:
+            "https://image.tmdb.org/t/p/w400/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg",
+          title: "Interstellar",
+          year: 2014,
+          genre: "Sci-Fi",
+          rating: 8.5,
+          duration: "2h 49m",
+          actor: "Matthew McConaughey",
+          description:
+            "As Earth becomes uninhabitable, a team of explorers travels through a wormhole in search of a new home for humanity.",
+          series: false,
+        },
+        {
+          id: 7,
+          poster:
+            "https://image.tmdb.org/t/p/w400/3jCLmYDIIiSMPujbwygNpqdpM8N.jpg",
+          title: "Lost in Translation",
+          year: 2003,
+          genre: "Drama",
+          rating: 7.4,
+          duration: "1h 42m",
+          actor: "Bill Murray",
+          description:
+            "Two strangers far from home find an unexpected connection in the quiet hours of a Tokyo hotel.",
+          series: false,
+        },
+        {
+          id: 8,
+          poster:
+            "https://image.tmdb.org/t/p/w400/uDO8zWDhfWwoFdKS4fzkUJt0Rf0.jpg",
+          title: "La La Land",
+          year: 2016,
+          genre: "Romance",
+          rating: 7.9,
+          duration: "2h 8m",
+          actor: "Emma Stone",
+          description:
+            "An actress and a pianist fall in love while chasing their dreams in Los Angeles.",
+          series: false,
+        },
+        {
+          id: 9,
+          poster:
+            "https://image.tmdb.org/t/p/w400/7IiTTgloJzvGI1TAYymCfbfl3vT.jpg",
+          title: "Parasite",
+          year: 2019,
+          genre: "Thriller",
+          rating: 8.5,
+          duration: "2h 13m",
+          actor: "Song Kang-ho",
+          description:
+            "The lives of two families become dangerously entangled in Seoul.",
+          series: false,
+        },
+        {
+          id: 10,
+          poster:
+            "https://image.tmdb.org/t/p/w400/39wmItIWsg5sZMyRUHLkWBcuVCM.jpg",
+          title: "Spirited Away",
+          year: 2001,
+          genre: "Animation",
+          rating: 8.5,
+          duration: "2h 5m",
+          actor: "Rumi Hiiragi",
+          description:
+            "Chihiro must find her way through a spirit world to save her parents.",
+          series: false,
+        },
+        {
+          id: 11,
+          poster:
+            "https://image.tmdb.org/t/p/w400/74xTEgt7R36Fpooo50r9T25onhq.jpg",
+          title: "The Batman",
+          year: 2022,
+          genre: "Thriller",
+          rating: 7.7,
+          duration: "2h 56m",
+          actor: "Robert Pattinson",
+          description:
+            "A trail of clues leads Batman into the secrets of Gotham.",
+          series: false,
+        },
+        {
+          id: 12,
+          poster:
+            "https://image.tmdb.org/t/p/w400/lFf6LLrQjYldcZItzOkGmMMigP7.jpg",
+          title: "Severance",
+          year: 2022,
+          genre: "Sci-Fi",
+          rating: 8.4,
+          duration: "2 seasons",
+          actor: "Adam Scott",
+          description:
+            "Office workers have their work memories separated from their personal lives.",
+          series: true,
+        },
+        {
+          id: 13,
+          poster:
+            "https://image.tmdb.org/t/p/w400/sHFlbKS3WLqMnp9t2ghADIJFnuQ.jpg",
+          title: "The Bear",
+          year: 2022,
+          genre: "Drama",
+          rating: 8.2,
+          duration: "4 seasons",
+          actor: "Jeremy Allen White",
+          description:
+            "A chef returns to Chicago to take over his family’s sandwich shop.",
+          series: true,
+        },
+        {
+          id: 14,
+          poster:
+            "https://image.tmdb.org/t/p/w400/ggFHVNu6YYI5L9pCfOacjizRGt.jpg",
+          title: "Breaking Bad",
+          year: 2008,
+          genre: "Drama",
+          rating: 8.9,
+          duration: "5 seasons",
+          actor: "Bryan Cranston",
+          description: "A chemistry teacher leads a dangerous double life.",
+          series: true,
+        },
+        {
+          id: 15,
+          poster:
+            "https://image.tmdb.org/t/p/w400/uKvVjHNqB5VmOrdxqAt2F7J78ED.jpg",
+          title: "The Last of Us",
+          year: 2023,
+          genre: "Thriller",
+          rating: 8.5,
+          duration: "2 seasons",
+          actor: "Pedro Pascal",
+          description: "A reluctant pair crosses a changed America.",
+          series: true,
+        },
+        {
+          id: 16,
+          poster:
+            "https://image.tmdb.org/t/p/w400/49WJfeN0moxb9IPfGn8AIqMGskD.jpg",
+          title: "Stranger Things",
+          year: 2016,
+          genre: "Sci-Fi",
+          rating: 8.6,
+          duration: "5 seasons",
+          actor: "Winona Ryder",
+          description:
+            "A disappearance draws friends into a mystery in their small town.",
+          series: true,
+        },
+        {
+          id: 17,
+          poster:
+            "https://image.tmdb.org/t/p/w400/7DJKHzAi83BmQrWLrYYOqcoKfhR.jpg",
+          title: "The Office",
+          year: 2005,
+          genre: "Comedy",
+          rating: 8.6,
+          duration: "9 seasons",
+          actor: "Steve Carell",
+          description:
+            "A documentary crew follows the employees of a paper company.",
+          series: true,
+        },
+      ];
+      // Fixed sample rankings for the offline comparison.
+      const popular = [
+        6, 0, 3, 11, 10, 9, 8, 4, 1, 5, 7, 2, 16, 14, 17, 15, 12, 13,
+      ];
+      const today = [
+        1, 5, 7, 8, 11, 0, 6, 3, 2, 4, 10, 9, 13, 15, 12, 17, 14, 16,
+      ];
+
+      const concepts = [
+        "Orbit",
+        "Riviera",
+        "Velvet",
+        "Twilight",
+        "Pocket Cinema",
+      ];
+      const main = document.querySelector("main");
+      const dialog = document.querySelector("dialog");
+      const saved = new Set();
+      const orders = ["Trending", "Popular", "Top rated"];
+      let layout,
+        media = "Movies",
+        genre = "All genres",
+        sort = "Trending",
+        period = "This week",
+        query = "";
+      const icon = (name) =>
+        `<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${icons[name]}</svg>`;
+      const btn = (action, label, cls = "", more = "") =>
+        `<button type="button" class="${cls}" data-action="${action}" ${more}>${label}</button>`;
+      const rating = (m) =>
+        `<span class="rating">${icon("star")}${m.rating.toFixed(1)}</span>`;
+      const meta = (m) =>
+        `<div class="meta">${rating(m)}<span>${m.year}</span><span>${m.duration}</span><span>${m.genre}</span></div>`;
+      const save = (m) =>
+        btn(
+          "save:" + m.id,
+          icon(saved.has(m.id) ? "check" : "plus") +
+            (saved.has(m.id) ? "Saved" : "Watchlist"),
+          "secondary",
+        );
+      const logo = () => btn("reset", icon("popcorn") + "Popcorn Time", "logo");
+      const mediaNav = () =>
+        `<nav aria-label="Library">${["Movies", "Series", "Watchlist"].map((name, i) => btn("media:" + name, (i === 2 || layout === 3 ? icon(["film", "tv", "bookmark"][i]) : "") + name, "tab", `aria-pressed="${media === name}"`)).join("")}</nav>`;
+      const search = () =>
+        `<label class="search">${icon("search")}<input type="search" aria-label="Search by title or actor" placeholder="Search by title or actor"></label>`;
+      const select = (key, values, value, label) =>
+        `<label class="select"><select aria-label="${label}" data-filter="${key}">${values.map((x) => `<option ${x === value ? "selected" : ""}>${x}</option>`).join("")}</select>${icon("chevron-down")}</label>`;
+      const tabs = (key, values, value, symbols = []) =>
+        values
+          .map((v, i) =>
+            btn(
+              key + ":" + v,
+              (symbols[i] ? icon(symbols[i]) : "") + v,
+              "tab",
+              `aria-pressed="${v === value}"`,
+            ),
+          )
+          .join("");
+      const genres = () => [
+        "All genres",
+        ...new Set(
+          catalog
+            .filter(inMedia)
+            .map((m) => m.genre)
+            .sort(),
+        ),
+      ];
+      function inMedia(m) {
+        return media === "Watchlist"
+          ? saved.has(m.id)
+          : m.series === (media === "Series");
+      }
+      function results() {
+        const list = catalog.filter(
+          (m) =>
+            inMedia(m) &&
+            (genre === "All genres" || m.genre === genre) &&
+            (m.title + " " + m.actor)
+              .toLowerCase()
+              .includes(query.trim().toLowerCase()),
+        );
+        if (sort === "Top rated")
+          return list.sort((a, b) => b.rating - a.rating);
+        if (sort === "Popular")
+          return list.sort(
+            (a, b) => popular.indexOf(a.id) - popular.indexOf(b.id),
+          );
+        if (period === "Today")
+          return list.sort((a, b) => today.indexOf(a.id) - today.indexOf(b.id));
+        return list;
+      }
+      function feature(m) {
+        return `<div class="feature"><div class="kicker">${icon(layout === 4 ? "moon" : "sparkles")}Tonight’s pick</div>
+    <h1>${m.title}</h1>${meta(m)}<p>${m.description}</p>
+    <div class="actions">${btn("open:" + m.id, "View details" + icon("arrow-up-right"), "primary")}${save(m)}</div></div>`;
+      }
+      function header() {
+        const nav = mediaNav();
+        const surprise = btn(
+          "random",
+          icon("shuffle") + "Surprise me",
+          "primary",
+        );
+        const bar = `<header>${logo()}${nav}${layout === 2 ? surprise : search()}</header>`;
+        switch (layout) {
+          case 1:
+            return `<section class="space">${bar}<div class="wrap">${feature(catalog[6])}</div></section>`;
+          case 2:
+            return `<section class="coast">${bar}<div class="ask"><h1>What are we watching?</h1>${search()}</div></section>`;
+          case 3:
+            return `<aside>${logo()}<div class="cap">Library</div>${nav}<div class="cap">Discover</div><div class="sideTabs">${tabs("sort", orders, sort, ["trending-up", "flame", "trophy"])}</div><div class="theatre">${surprise}</div></aside><header>${search()}${btn("random", icon("shuffle") + "Surprise me", "mobilePick")}</header>`;
+          case 4:
+            return bar;
+          case 5:
+            return (
+              bar +
+              `<section class="ticket wrap"><div><h1>${media === "Series" ? "Find a series." : "Movie night, sorted."}</h1><p>Let us pick something from your selection.</p>${btn("random", icon("dice-5") + "Pick for me", "primary")}</div><div class="camera"><img alt="" src="assets/camera.webp">${icon("sparkles")}${icon("sparkles")}</div></section>`
+            );
+        }
+      }
+      function toolbar() {
+        const time =
+          sort === "Trending"
+            ? select("period", ["This week", "Today"], period, "Time period")
+            : "";
+        const genreSelect = select("genre", genres(), genre, "Genre");
+        const orderSelect = select("sort", orders, sort, "Sort");
+        const title = query.trim()
+          ? "Search results"
+          : media === "Watchlist"
+            ? "My watchlist"
+            : sort;
+        if (layout === 3)
+          return `<div class="toolbar"><h2>${title}</h2><div class="filters">${time}${genreSelect}</div></div>`;
+        if (layout === 4)
+          return `<div class="toolbar"><h2>${query.trim() ? "Search results" : media === "Watchlist" ? "My watchlist" : sort === "Trending" ? "Trending " + period.toLowerCase() : sort}</h2><div class="filters">${orderSelect}${time}${genreSelect}</div></div>`;
+        return `<div class="toolbar"><div class="sortTabs">${tabs("sort", orders, sort, layout === 2 ? ["trending-up", "flame", "star"] : [])}</div><div class="filters">${time}${genreSelect}</div></div>`;
+      }
+      function card(m, index) {
+        const ranked = layout === 4;
+        return `<article>${btn(
+          "open:" + m.id,
+          `
+    ${ranked ? `<span class="number">${String(index + 1).padStart(2, "0")}</span>` : ""}
+    <img src="${m.poster}" alt="" width="400" height="600">
+    <span class="caption"><strong>${m.title}</strong><span>${m.year} · ${m.genre}${ranked ? " · " + m.duration : ""}</span></span>${rating(m)}`,
+          "card",
+        )}</article>`;
+      }
+      function update() {
+        const list = results();
+        const empty =
+          media === "Watchlist" && !saved.size
+            ? "Open a title and add it to your watchlist."
+            : "No matches. Try another title, actor or genre.";
+        const showPick =
+          media === "Movies" && !query.trim() && genre === "All genres";
+        document.body.classList.toggle("compact", !showPick);
+        main.querySelector(".browse").innerHTML = `${toolbar()}
+  <div class="shelf">
+    ${layout === 4 && showPick ? `<section class="tokyo">${feature(catalog[7])}</section>` : ""}
+    ${layout === 5 ? `<div class="genres"><h2>Genres</h2>${tabs("genre", genres(), genre)}</div>` : ""}
+    <div class="grid">${list.map(card).join("") || `<div class="empty">${empty}${btn("reset", "Browse movies", "primary")}</div>`}</div>
+  </div>`;
+        main.querySelectorAll(".feature .secondary").forEach((b) => {
+          b.outerHTML = save(catalog[Number(b.dataset.action.split(":")[1])]);
+        });
+      }
+      function render() {
+        main.innerHTML = header() + '<section class="browse wrap"></section>';
+        main.querySelector("input").value = query;
+        update();
+      }
+      function details(m) {
+        dialog.innerHTML = `${btn("close", icon("x"), "close", 'aria-label="Close"')}<img src="${m.poster}" alt=""><section><h2>${m.title}</h2>${meta(m)}<p>${m.description}</p><p>Starring ${m.actor}</p>${save(m)}</section>`;
+        if (!dialog.open) dialog.showModal();
+      }
+      function change(key, value) {
+        if (key === "media") {
+          media = value;
+          genre = "All genres";
+          query = "";
+        }
+        if (key === "sort") sort = value;
+        if (key === "period") period = value;
+        if (key === "genre") genre = value;
+        if (key === "reset") {
+          media = "Movies";
+          genre = "All genres";
+          query = "";
+          sort = "Trending";
+          period = "This week";
+          window.scrollTo(0, 0);
+        }
+        render();
+      }
+      document.addEventListener("click", (e) => {
+        const button = e.target.closest("button");
+        if (!button?.dataset.action) return;
+        const [key, value] = button.dataset.action.split(":");
+        const id = Number(value);
+        if (key === "open") return details(catalog[id]);
+        if (key === "close") return dialog.close();
+        if (key === "random") {
+          const list = results();
+          if (list.length)
+            return details(list[Math.floor(Math.random() * list.length)]);
+          return main
+            .querySelector(".empty")
+            .scrollIntoView({ block: "center" });
+        }
+        if (key === "save") {
+          if (saved.has(id)) saved.delete(id);
+          else saved.add(id);
+          if (dialog.open) {
+            details(catalog[id]);
+            dialog.querySelector(".secondary").focus();
+          }
+          if (media === "Watchlist" && !genres().includes(genre))
+            genre = "All genres";
+          update();
+          return;
+        }
+        change(key, value);
+      });
+      main.addEventListener("change", (e) => {
+        if (e.target.matches("select"))
+          change(e.target.dataset.filter, e.target.value);
+      });
+      main.addEventListener("input", (e) => {
+        if (e.target.matches("input")) {
+          query = e.target.value;
+          update();
+        }
+      });
+      function show() {
+        layout = [1, 2, 3, 4, 5].find((n) => location.hash === "#" + n) ?? 1;
+        document.body.className = "v" + layout;
+        document.title = concepts[layout - 1] + " · Popcorn Time";
+        document.querySelector("footer nav").innerHTML = concepts
+          .map(
+            (name, i) =>
+              `<a href="#${i + 1}" aria-current="${layout === i + 1}">${i + 1} · ${name}</a>`,
+          )
+          .join("");
+        dialog.close();
+        change("reset");
+      }
+      window.addEventListener("hashchange", show);
+      document.addEventListener("keydown", (e) => {
+        if (
+          !e.metaKey &&
+          !e.ctrlKey &&
+          !e.altKey &&
+          !e.target.matches("input,select") &&
+          /^[1-5]$/.test(e.key)
+        )
+          location.hash = e.key;
+      });
+      show();
+    </script>
+  </body>
+</html>
