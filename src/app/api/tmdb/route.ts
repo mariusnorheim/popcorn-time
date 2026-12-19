@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { MovieDb } from "moviedb-promise";
+import { searchTitles } from "~/lib/actor-search";
 import { env } from "~/env";
 
 type MediaType = "movie" | "tv";
@@ -61,124 +62,43 @@ export async function GET(req: Request) {
   const moviedb = new MovieDb(env.TMDB_API_KEY);
 
   try {
-    if (q && q.length > 0) {
-      // ROOT CAUSE FIX: Search must work for both title queries ("Avatar") and actor
-      // queries ("Tom Hardy"). We run both searches in parallel and combine results:
-      // - Title matches come first (so "Avatar" finds the movie)
-      // - Person filmography is appended (so "Tom Hardy" finds his movies)
-      // - Results are deduplicated by ID
-
-      // If caller already provided a castId, use discover with that cast member.
-      if (castId) {
-        const res =
-          type === "movie"
-            ? await moviedb.discoverMovie({
-                with_cast: String(castId),
-                include_adult: false,
-                include_video: false,
-                page,
-                sort_by: "popularity.desc",
-              })
-            : await moviedb.discoverTv({
-                with_cast: String(castId),
-                page,
-                sort_by: "popularity.desc",
-              });
-        return NextResponse.json(res);
-      }
-
-      // Run title search and person search in parallel for better performance.
-      const [titleRes, peopleRes] = await Promise.all([
-        type === "movie"
-          ? moviedb.searchMovie({ query: q, page, include_adult: false })
-          : moviedb.searchTv({ query: q, page }),
-        // Only search people on first page to avoid duplicate person lookups
-        page === 1 ? moviedb.searchPerson({ query: q, page: 1 }) : null,
-      ]);
-
-      const titleResults = titleRes?.results ?? [];
-      const person = peopleRes?.results?.[0];
-
-      // If we found a matching person, fetch their filmography
-      let personFilmography: typeof titleResults = [];
-      if (person?.id) {
-        const filmRes =
-          type === "movie"
-            ? await moviedb.discoverMovie({
-                with_cast: String(person.id),
-                include_adult: false,
-                include_video: false,
-                page: 1,
-                sort_by: "popularity.desc",
-              })
-            : await moviedb.discoverTv({
-                with_cast: String(person.id),
-                page: 1,
-                sort_by: "popularity.desc",
-              });
-        personFilmography = (filmRes?.results ?? []) as typeof titleResults;
-      }
-
-      // Combine: title matches first, then person filmography, deduplicated by ID
-      const seenIds = new Set<number>();
-      const combined: typeof titleResults = [];
-
-      for (const item of titleResults) {
-        if (item.id && !seenIds.has(item.id)) {
-          seenIds.add(item.id);
-          combined.push(item);
-        }
-      }
-      for (const item of personFilmography) {
-        if (item.id && !seenIds.has(item.id)) {
-          seenIds.add(item.id);
-          combined.push(item);
-        }
-      }
-
-      // Return combined results with pagination info from title search
-      return NextResponse.json({
-        ...titleRes,
-        results: combined,
-        // Adjust total if we added person results
-        total_results: Math.max(
-          titleRes?.total_results ?? 0,
-          combined.length
-        ),
-      });
+    if (q || castId) {
+      return NextResponse.json(
+        await searchTitles(moviedb, type, q ?? "", page, castId),
+      );
     }
 
     if (sort === "trending") {
-      const res = await moviedb.trending({
+      // Pass page alongside the time window so the client retains its API parameters.
+      const trending = {
         media_type: type,
         time_window: timeWindow,
         page,
-      });
+      };
+      const res = await moviedb.trending(trending);
       return NextResponse.json(res);
     }
 
     // For Popular/Top rated we use "discover" so we can apply genres.
     const with_genres = genreIds.length > 0 ? genreIds.join(",") : undefined;
-    const with_cast = castId ? String(castId) : undefined;
-    const sort_by = sort === "popular" ? "popularity.desc" : "vote_average.desc";
+    const sort_by =
+      sort === "popular" ? "popularity.desc" : "vote_average.desc";
 
     const res =
       type === "movie"
         ? await moviedb.discoverMovie({
             sort_by,
             with_genres,
-            with_cast,
             include_adult: false,
             include_video: false,
             page,
-            vote_count_gte: 200,
+            "vote_count.gte": 200,
           })
         : await moviedb.discoverTv({
             sort_by,
             with_genres,
-            with_cast,
             page,
-            vote_count_gte: 200,
+            "vote_count.gte": 200,
           });
 
     return NextResponse.json(res);
@@ -191,4 +111,3 @@ export async function GET(req: Request) {
     );
   }
 }
-
