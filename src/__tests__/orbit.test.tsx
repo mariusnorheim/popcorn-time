@@ -131,7 +131,7 @@ it("returns focus to the library after the opening card is removed", async () =>
   fireEvent.click(screen.getByText("Saved"));
   fireEvent.click(screen.getByLabelText("Close modal"));
   expect(screen.queryByRole("article")).toBeNull();
-  expect(screen.getByRole("main")).toHaveFocus();
+  expect(screen.getByRole("heading", { name: "Watchlist" })).toHaveFocus();
 });
 
 it("offers a broader search only when results are exhausted", async () => {

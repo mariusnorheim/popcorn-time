@@ -285,7 +285,7 @@ export default function HomePage() {
         saved={saved(pick)}
         toggle={() => toggle(pick)}
       />
-      <main className="orbit-wrap" tabIndex={-1}>
+      <main className="orbit-wrap">
         {temporary && (
           <p role="status">
             Watchlist changes may only last until you reload this page.
@@ -293,7 +293,9 @@ export default function HomePage() {
         )}
         {section === "watchlist" ? (
           <>
-            <h1 className="library-heading">Watchlist</h1>
+            <h1 className="library-heading" tabIndex={-1}>
+              Watchlist
+            </h1>
             <Posters open={setCurrent} movies={visibleSaved} />
             {!watchlist.length ? (
               <p>
