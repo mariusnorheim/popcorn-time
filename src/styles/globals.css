@@ -200,10 +200,34 @@ select {
 .genre-menu :is(label, button):hover {
   background: #9ae3f124;
 }
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+.detail-art {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: 22rem;
+  max-height: 62dvh;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 65% 0%, #234454, #0e1723 75%);
+  mask-image: linear-gradient(black 26%, #0008 48%, #0002 76%, transparent);
+}
+@media (min-width: 40rem) {
+  .detail-art {
+    height: 27rem;
+  }
+}
 dialog .save {
+  background: #020617a6;
   font-size: 14px;
-  min-height: 36px;
+  min-height: 40px;
   padding-inline: 14px;
+}
+dialog .save:hover,
+dialog .save[aria-pressed="true"] {
+  color: var(--ice);
+  background: #102c39ef;
 }
 .library-heading {
   font-size: 30px;

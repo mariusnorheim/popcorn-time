@@ -131,36 +131,27 @@ function OpenDialog({
     [onClose],
   );
 
+  const details = fetchState.status === "success" ? fetchState.data : null;
+
   return (
     <dialog
       ref={dialogRef}
-      className="m-0 h-full max-h-full w-full max-w-full bg-transparent p-0 backdrop:bg-black/70 backdrop:backdrop-blur-sm md:m-auto md:h-auto md:max-h-[90vh] md:max-w-2xl md:rounded-2xl"
+      className="m-0 h-dvh max-h-dvh w-full max-w-full overflow-hidden bg-[#0e1723] p-0 text-slate-50 shadow-2xl backdrop:bg-black/70 backdrop:backdrop-blur-sm md:m-auto md:h-fit md:max-h-[90dvh] md:max-w-[min(52rem,94vw)] md:rounded-3xl"
       onClick={handleBackdropClick}
       onKeyDown={handleKeyDown}
       aria-labelledby="modal-title"
     >
-      <div className="flex h-full flex-col overflow-hidden bg-[#0e1723] md:rounded-2xl">
-        {/* Header */}
-        <div className="flex items-center justify-between gap-2 border-b border-white/10 px-4 py-3">
-          <h2
-            id="modal-title"
-            className="mr-auto truncate text-lg font-semibold text-slate-100"
-          >
-            {fetchState.status === "success"
-              ? fetchState.data.title
-              : mediaType === "movie"
-                ? "Movie Details"
-                : "TV Show Details"}
-          </h2>
+      <div className="relative h-dvh max-h-[inherit] overflow-y-auto overscroll-contain md:h-auto">
+        <div className="sticky top-0 z-10 -mb-14 flex gap-2 px-4 pt-4 sm:-mb-15 sm:justify-end sm:px-5 sm:pt-5">
           {action}
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-slate-200"
+            className="ml-auto grid size-10 place-items-center rounded-full border border-white/20 bg-slate-950/65 backdrop-blur-md hover:bg-slate-950/90 sm:ml-0"
             aria-label="Close modal"
           >
             <svg
-              className="h-5 w-5"
+              className="size-5"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
@@ -175,130 +166,140 @@ function OpenDialog({
           </button>
         </div>
 
-        {/* Content */}
-        <div className="flex-1 overflow-y-auto p-4">
-          {fetchState.status === "loading" && (
-            <div className="flex items-center justify-center py-12">
+        {details ? (
+          <Details data={details} />
+        ) : (
+          <div className="px-6 pt-20 pb-12 text-center">
+            <h2 id="modal-title" className="sr-only">
+              {mediaType === "movie" ? "Movie Details" : "TV Show Details"}
+            </h2>
+            {fetchState.status === "error" ? (
+              <div className="text-red-100">
+                <div className="font-semibold">Couldn&apos;t load details</div>
+                <div className="mt-1 text-sm">{fetchState.message}</div>
+              </div>
+            ) : (
               <div className="text-slate-400">Loading details…</div>
-            </div>
-          )}
-
-          {fetchState.status === "error" && (
-            <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-100">
-              <div className="font-semibold">Couldn&apos;t load details</div>
-              <div className="mt-1 text-red-100/90">{fetchState.message}</div>
-            </div>
-          )}
-
-          {fetchState.status === "success" && (
-            <div className="space-y-4">
-              {/* Poster + Info */}
-              <div className="flex gap-4">
-                {fetchState.data.poster_path ? (
-                  <Image
-                    unoptimized
-                    width={112}
-                    height={168}
-                    src={`https://image.tmdb.org/t/p/w300${fetchState.data.poster_path}`}
-                    alt={fetchState.data.title}
-                    className="h-auto w-28 flex-shrink-0 rounded-lg object-cover shadow-lg"
-                  />
-                ) : (
-                  <div className="flex h-40 w-28 flex-shrink-0 items-center justify-center rounded-lg bg-slate-800 text-xs text-slate-400">
-                    No poster
-                  </div>
-                )}
-
-                <div className="flex-1 space-y-2">
-                  {/* Title + Original Title */}
-                  <div>
-                    <h3 className="text-xl font-bold text-slate-50">
-                      {fetchState.data.title}
-                    </h3>
-                    {fetchState.data.original_title &&
-                      fetchState.data.original_title !==
-                        fetchState.data.title && (
-                        <p className="text-sm text-slate-400">
-                          {fetchState.data.original_title}
-                        </p>
-                      )}
-                  </div>
-
-                  {/* Release Info */}
-                  <p className="text-sm text-slate-300">
-                    {formatReleaseInfo(
-                      fetchState.data.release_year,
-                      fetchState.data.media_type,
-                      fetchState.data.number_of_seasons,
-                      fetchState.data.number_of_episodes,
-                    )}
-                  </p>
-
-                  {/* Rating */}
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2.5 py-0.5 text-sm font-semibold text-slate-950">
-                      ★ {fetchState.data.vote_average.toFixed(1)}
-                    </span>
-                    <span className="text-sm text-slate-400">
-                      ({fetchState.data.vote_count.toLocaleString()} votes)
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Overview */}
-              <div>
-                <h4 className="mb-2 text-sm font-semibold text-slate-300">
-                  Overview
-                </h4>
-                <p className="text-sm leading-relaxed text-slate-200">
-                  {fetchState.data.overview || "No overview available."}
-                </p>
-              </div>
-
-              {/* Cast */}
-              {fetchState.data.cast.length > 0 && (
-                <div>
-                  <h4 className="mb-2 text-sm font-semibold text-slate-300">
-                    Cast
-                  </h4>
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                    {fetchState.data.cast.map((member) => (
-                      <div
-                        key={member.id}
-                        className="flex items-center gap-2 rounded-lg bg-slate-800/50 p-2"
-                      >
-                        {member.profile_path ? (
-                          <Image
-                            unoptimized
-                            width={40}
-                            height={40}
-                            src={`https://image.tmdb.org/t/p/w92${member.profile_path}`}
-                            alt={member.name}
-                            className="h-10 w-10 flex-shrink-0 rounded-full object-cover"
-                          />
-                        ) : (
-                          <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-slate-700 text-xs text-slate-400">
-                            ?
-                          </div>
-                        )}
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-medium text-slate-100">
-                            {member.name}
-                          </p>
-                          <p className="truncate text-xs text-slate-400">
-                            {member.character}
-                          </p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+        )}
       </div>
     </dialog>
+  );
+}
+
+function Details({ data }: { data: MediaDetails }) {
+  const [backdrop, setBackdrop] = useState(data.backdrop_path);
+  const [poster, setPoster] = useState(data.poster_path);
+
+  return (
+    <div className="relative isolate space-y-6 overflow-hidden px-5 pb-8 wrap-anywhere sm:px-9">
+      <div className="detail-art" aria-hidden="true">
+        {backdrop ? (
+          <Image
+            fill
+            unoptimized
+            loading="eager"
+            src={`https://image.tmdb.org/t/p/w1280${backdrop}`}
+            alt=""
+            className="object-cover object-[55%_35%]"
+            onError={() => setBackdrop(null)}
+          />
+        ) : poster ? (
+          <Image
+            fill
+            unoptimized
+            src={`https://image.tmdb.org/t/p/w300${poster}`}
+            alt=""
+            className="scale-110 object-cover opacity-30 blur-2xl"
+            onError={() => setPoster(null)}
+          />
+        ) : null}
+      </div>
+
+      <div
+        className={`flex items-end gap-4 sm:gap-6 ${backdrop ? "pt-[clamp(5rem,30dvh,11rem)] sm:pt-[clamp(5rem,30dvh,13rem)]" : "pt-24"}`}
+      >
+        {poster && (
+          <Image
+            unoptimized
+            width={112}
+            height={168}
+            src={`https://image.tmdb.org/t/p/w300${poster}`}
+            alt={data.title}
+            className="aspect-2/3 h-auto w-20 shrink-0 rounded-lg object-cover shadow-xl ring-1 ring-white/15 sm:w-28"
+            onError={() => setPoster(null)}
+          />
+        )}
+        <div className="min-w-0 space-y-2 pb-1 sm:space-y-3">
+          <h2
+            id="modal-title"
+            className="text-[1.75rem] leading-[1.08] font-semibold tracking-[-0.045em] text-balance drop-shadow-md sm:text-5xl"
+          >
+            {data.title}
+          </h2>
+          {data.original_title && data.original_title !== data.title && (
+            <p className="text-sm text-slate-300">{data.original_title}</p>
+          )}
+          <p className="text-sm text-slate-200 sm:text-base">
+            {formatReleaseInfo(
+              data.release_year,
+              data.media_type,
+              data.number_of_seasons,
+              data.number_of_episodes,
+            )}
+          </p>
+          <div className="flex flex-wrap items-center gap-x-2 text-sm">
+            <span className="font-bold text-amber-300">
+              ★ {data.vote_average.toFixed(1)}
+            </span>
+            <span className="text-slate-300">
+              ({data.vote_count.toLocaleString()} votes)
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h3 className="mb-2 text-lg font-semibold tracking-tight">Overview</h3>
+        <p className="leading-relaxed text-pretty text-slate-300">
+          {data.overview || "No overview available."}
+        </p>
+      </div>
+
+      {data.cast.length > 0 && (
+        <div>
+          <h3 className="mb-3 text-lg font-semibold tracking-tight">Cast</h3>
+          <div className="grid gap-4 min-[360px]:grid-cols-2 sm:grid-cols-3">
+            {data.cast.map((member) => (
+              <div key={member.id} className="flex items-center gap-2 sm:gap-3">
+                {member.profile_path ? (
+                  <Image
+                    unoptimized
+                    width={40}
+                    height={40}
+                    src={`https://image.tmdb.org/t/p/w92${member.profile_path}`}
+                    alt={member.name}
+                    className="size-10 shrink-0 rounded-full object-cover"
+                  />
+                ) : (
+                  <div className="grid size-10 shrink-0 place-items-center rounded-full bg-slate-700 text-xs text-slate-400">
+                    ?
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <p className="text-sm leading-tight font-semibold text-slate-100">
+                    {member.name}
+                  </p>
+                  <p className="mt-0.5 truncate text-xs text-slate-400">
+                    {member.character}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

@@ -140,11 +140,11 @@ describe("DetailModal", () => {
         />
       );
 
-      await waitFor(() => {
-        // Title appears in both header and content, so use getAllByText
-        const titles = screen.getAllByText("Test Movie");
-        expect(titles.length).toBeGreaterThanOrEqual(1);
-      });
+      expect(await screen.findByText("Test Movie")).toHaveAttribute("id", "modal-title");
+      expect(screen.getByAltText("")).toHaveAttribute(
+        "src",
+        "https://image.tmdb.org/t/p/w1280/backdrop.jpg"
+      );
 
       // Check all key fields
       expect(screen.getByText("Test Movie Original")).toBeInTheDocument();
@@ -173,14 +173,35 @@ describe("DetailModal", () => {
         />
       );
 
-      await waitFor(() => {
-        // Title appears in both header and content
-        const titles = screen.getAllByText("Test TV Show");
-        expect(titles.length).toBeGreaterThanOrEqual(1);
-      });
+      expect(await screen.findByText("Test TV Show")).toHaveAttribute("id", "modal-title");
+      // Without a backdrop the poster also supplies the background.
+      expect(screen.getByAltText("")).toHaveAttribute(
+        "src",
+        "https://image.tmdb.org/t/p/w300/tv-poster.jpg"
+      );
 
       // TV-specific: year + seasons + episodes
       expect(screen.getByText("2022 · 3 seasons · 30 episodes")).toBeInTheDocument();
+    });
+
+    it("falls back gracefully when artwork fails to load", async () => {
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ ...mockTvDetails, backdrop_path: "/scene.jpg" }),
+      });
+
+      render(<DetailModal isOpen onClose={() => {}} mediaType="tv" mediaId={456} />);
+
+      const scene = await screen.findByAltText("");
+      expect(scene).toHaveAttribute("src", "https://image.tmdb.org/t/p/w1280/scene.jpg");
+      fireEvent.error(scene);
+      expect(screen.getByAltText("")).toHaveAttribute(
+        "src",
+        "https://image.tmdb.org/t/p/w300/tv-poster.jpg"
+      );
+      fireEvent.error(screen.getByAltText("Test TV Show"));
+      expect(screen.queryByAltText("")).not.toBeInTheDocument();
+      expect(screen.getByText("Test TV Show")).toBeInTheDocument();
     });
 
     it("shows error state on fetch failure", async () => {
