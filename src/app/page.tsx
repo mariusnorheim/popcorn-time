@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { MovieResult, TvResult } from "moviedb-promise";
-import Header, { pick, SaveButton, type Section } from "@components/header";
+import Header, { SaveButton, type Section } from "@components/header";
 import Card from "@components/card";
 import DetailModal from "@components/detail-modal";
 import FilterBar, {
@@ -281,7 +281,6 @@ export default function HomePage() {
   if (search) params.set("q", search);
   else if (sort !== "trending" && selected.length)
     params.set("genres", selected.join(","));
-  const featured = section === "movie" && !search && !selected.length;
   const visibleSaved = watchlist.filter((m) =>
     m.name.toLowerCase().includes(search.toLowerCase()),
   );
@@ -292,10 +291,10 @@ export default function HomePage() {
         navigate={navigate}
         query={query}
         setQuery={setQuery}
-        featured={featured}
-        open={() => setCurrent(pick)}
-        saved={saved(pick)}
-        toggle={() => toggle(pick)}
+        featured={!search && !selected.length}
+        open={setCurrent}
+        saved={saved}
+        toggle={toggle}
       />
       <main className="orbit-wrap">
         {temporary && (
