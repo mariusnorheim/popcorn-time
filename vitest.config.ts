@@ -12,9 +12,9 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      "@components": path.resolve(__dirname, "./src/components"),
-      "@models": path.resolve(__dirname, "./src/models"),
-      "~": path.resolve(__dirname, "./src"),
+      "@components": path.resolve(import.meta.dirname, "./src/components"),
+      "@models": path.resolve(import.meta.dirname, "./src/models"),
+      "~": path.resolve(import.meta.dirname, "./src"),
     },
   },
 });
