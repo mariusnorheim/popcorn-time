@@ -4,14 +4,41 @@ import { Rating } from "./card";
 
 export type Section = Movie["type"] | "watchlist";
 
-export const pick: Movie = {
-  type: "movie",
-  id: 157336,
-  name: "Interstellar",
-  year: 2014,
-  poster: "/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg",
-  genre: "Sci-Fi",
-  rating: 8.5,
+type Spotlight = {
+  title: Movie;
+  length: string;
+  summary: string;
+};
+
+const picks: Record<Movie["type"], Spotlight> = {
+  movie: {
+    title: {
+      type: "movie",
+      id: 157336,
+      name: "Interstellar",
+      year: 2014,
+      poster: "/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg",
+      genre: "Sci-Fi",
+      rating: 8.5,
+    },
+    length: "2h 49m",
+    summary:
+      "As Earth becomes uninhabitable, a team of explorers travels through a wormhole in search of a new home for humanity.",
+  },
+  tv: {
+    title: {
+      type: "tv",
+      id: 60574,
+      name: "Peaky Blinders",
+      year: 2013,
+      poster: "/vUUqzWa2LnHIVqkaKVlVGkVcZIW.jpg",
+      genre: "Crime",
+      rating: 8.5,
+    },
+    length: "6 seasons",
+    summary:
+      "In 1919 Birmingham, Tommy Shelby plans to turn his family’s street gang into an empire.",
+  },
 };
 
 type HeaderProps = {
@@ -20,9 +47,9 @@ type HeaderProps = {
   query: string;
   setQuery: (query: string) => void;
   featured: boolean;
-  open: () => void;
-  saved: boolean;
-  toggle: () => void;
+  open: (title: Movie) => void;
+  saved: (title: Movie) => boolean;
+  toggle: (title: Movie) => void;
 };
 
 export function SaveButton({
@@ -52,12 +79,13 @@ export default function Header({
   saved,
   toggle,
 }: HeaderProps) {
+  const pick = featured && section !== "watchlist" ? picks[section] : null;
   const placeholder =
     section === "watchlist"
       ? "Search your watchlist"
       : "Search by title or actor";
   return (
-    <header className={featured ? "space" : undefined}>
+    <header className={pick ? "space" : undefined} data-section={section}>
       <div className="orbit-wrap topbar">
         <button
           className="wordmark"
@@ -106,7 +134,7 @@ export default function Header({
           />
         </label>
       </div>
-      {featured && (
+      {pick && (
         <div className="orbit-wrap spotlight">
           <div className="kicker">
             <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -114,25 +142,28 @@ export default function Header({
             </svg>
             Tonight’s pick
           </div>
-          <h1>{pick.name}</h1>
+          <h1>{pick.title.name}</h1>
           <div className="metadata">
-            <Rating value={pick.rating} />
-            <span>{pick.year}</span>
-            <span>2h 49m</span>
-            <span>{pick.genre}</span>
+            <Rating value={pick.title.rating} />
+            <span>{pick.title.year}</span>
+            <span>{pick.length}</span>
+            <span>{pick.title.genre}</span>
           </div>
-          <p>
-            As Earth becomes uninhabitable, a team of explorers travels through
-            a wormhole in search of a new home for humanity.
-          </p>
+          <p>{pick.summary}</p>
           <div className="actions">
-            <button className="orbit-button primary" onClick={open}>
+            <button
+              className="orbit-button primary"
+              onClick={() => open(pick.title)}
+            >
               View details
               <svg aria-hidden="true" viewBox="0 0 24 24">
                 <path d="M7 17 17 7M7 7h10v10" />
               </svg>
             </button>
-            <SaveButton saved={saved} toggle={toggle} />
+            <SaveButton
+              saved={saved(pick.title)}
+              toggle={() => toggle(pick.title)}
+            />
           </div>
         </div>
       )}

@@ -125,11 +125,20 @@ select {
   box-shadow: 0 0 0 2px var(--ice);
 }
 .space {
+  --art: url(/interstellar.webp);
   background:
     linear-gradient(0deg, var(--night), transparent 30%),
     linear-gradient(90deg, #070e18ec, transparent 75%),
     linear-gradient(#09101c77, transparent 30%),
-    url(/interstellar.webp) center 52% / cover;
+    var(--art) center 52% / cover;
+}
+.space[data-section="tv"] {
+  --art: url(/peaky-blinders.webp);
+  background:
+    linear-gradient(0deg, var(--night), transparent 35%),
+    linear-gradient(90deg, #070e18f5, #070e18ba 42%, transparent 72%),
+    linear-gradient(#09101c99, transparent 35%),
+    var(--art) 60% top / cover;
 }
 .spotlight {
   padding-block: clamp(55px, 5.5vw, 110px) 70px;
@@ -479,7 +488,12 @@ dialog .save[aria-pressed="true"] {
   .space {
     background:
       linear-gradient(0deg, var(--night) 19%, transparent 64%, #09121ce6 98%),
-      url(/interstellar.webp) 68% top/auto 79% no-repeat;
+      var(--art) 68% top/auto 79% no-repeat;
+  }
+  .space[data-section="tv"] {
+    background:
+      linear-gradient(var(--night) 143px, transparent 37%, var(--night) 74%),
+      var(--art) 75% 143px / auto 66% no-repeat;
   }
   .spotlight {
     padding: 160px 0 25px;

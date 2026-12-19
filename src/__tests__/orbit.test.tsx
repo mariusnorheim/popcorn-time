@@ -27,7 +27,9 @@ beforeEach(() => {
       return Response.json({ genres: [{ id: 1, name: "Sci-Fi" }] });
     if (url.includes("/details"))
       return Response.json({
-        ...result,
+        ...(url.includes("type=tv&id=60574")
+          ? { id: 60574, title: "Peaky Blinders", media_type: "tv" }
+          : result),
         cast: [],
         vote_average: 8.5,
         vote_count: 10,
@@ -49,7 +51,6 @@ it("keeps saved movies and series with the same numeric ID separate after reload
   const { unmount } = render(<Home />);
   fireEvent.click(screen.getByText("Watchlist", { selector: ".save" }));
   fireEvent.click(screen.getByText("Series"));
-  expect(screen.queryByText("Tonight’s pick")).toBeNull();
   fireEvent.click(await screen.findByText("Twin Peaks"));
   await screen.findByText("Overview");
   fireEvent.click(within(screen.getByRole("dialog")).getByText("Watchlist"));
@@ -66,6 +67,43 @@ it("keeps saved movies and series with the same numeric ID separate after reload
   });
   expect(screen.getByText("Twin Peaks")).toBeInTheDocument();
   expect(screen.getAllByRole("article")).toHaveLength(1);
+});
+
+it("opens and saves the featured series independently of the movie", async () => {
+  render(<Home />);
+  fireEvent.click(screen.getByText("Series"));
+  expect(screen.getByText("6 seasons")).toBeInTheDocument();
+  fireEvent.click(screen.getByText("Watchlist", { selector: ".save" }));
+  fireEvent.click(screen.getByText("View details"));
+  const dialog = await screen.findByRole("dialog", { name: "Peaky Blinders" });
+  expect(within(dialog).getByText("Saved")).toBeInTheDocument();
+  fireEvent.click(screen.getByLabelText("Close modal"));
+  fireEvent.click(screen.getByText("Movies"));
+  expect(screen.getByText("2h 49m")).toBeInTheDocument();
+  expect(screen.queryByText("Saved")).toBeNull();
+  fireEvent.click(
+    within(screen.getByRole("navigation", { name: "Library" })).getByText(
+      "Watchlist",
+    ),
+  );
+  expect(
+    within(screen.getByRole("article")).getByText("Peaky Blinders"),
+  ).toBeInTheDocument();
+  expect(screen.queryByText("Tonight’s pick")).toBeNull();
+});
+
+it("hides the featured series during search and genre filtering", async () => {
+  render(<Home />);
+  fireEvent.click(screen.getByText("Series"));
+  await screen.findByText("Twin Peaks");
+  const search = screen.getByRole("searchbox");
+  fireEvent.change(search, { target: { value: "Twin" } });
+  expect(screen.queryByText("Tonight’s pick")).toBeNull();
+  fireEvent.change(search, { target: { value: "" } });
+  expect(screen.getByText("Tonight’s pick")).toBeInTheDocument();
+  fireEvent.click(screen.getByText("All genres", { selector: "summary" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Sci-Fi" }));
+  expect(screen.queryByText("Tonight’s pick")).toBeNull();
 });
 
 it("filters trending titles locally and offers manual paging for sparse matches", async () => {
