@@ -22,7 +22,7 @@ const VALID_SIZES = new Set([
   "original",
 ]);
 
-const SOURCES = ["src/app/page.tsx", "src/components/detail-modal.tsx"];
+const SOURCES = ["src/app/page.tsx", "src/components/detail-modal.tsx", "src/components/header.tsx"];
 
 describe("TMDB image size variants", () => {
   for (const rel of SOURCES) {

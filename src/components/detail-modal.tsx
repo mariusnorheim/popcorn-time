@@ -3,6 +3,7 @@
 import Image from "next/image";
 import React, { useEffect, useRef, useCallback, useState } from "react";
 import type { MediaDetails } from "~/app/api/tmdb/details/route";
+import { cachedDetails, loadDetails } from "~/lib/media-details";
 import { formatReleaseInfo } from "~/lib/format-year";
 
 type Props = {
@@ -18,23 +19,11 @@ type FetchState =
   | { status: "error"; message: string }
   | { status: "success"; data: MediaDetails };
 
-// Simple in-memory cache for fetched details
-const detailsCache = new Map<string, MediaDetails>();
-
-function getCacheKey(type: "movie" | "tv", id: number): string {
-  return `${type}-${id}`;
-}
-
-// Export for testing purposes
-export function clearDetailsCache(): void {
-  detailsCache.clear();
-}
-
 export default function DetailModal({ isOpen, mediaId, ...props }: Props) {
   if (!isOpen || mediaId === null) return null;
   return (
     <OpenDialog
-      key={getCacheKey(props.mediaType, mediaId)}
+      key={`${props.mediaType}-${mediaId}`}
       mediaId={mediaId}
       {...props}
     />
@@ -47,9 +36,8 @@ function OpenDialog({
   mediaId,
   action,
 }: Omit<Props, "isOpen" | "mediaId"> & { mediaId: number }) {
-  const cacheKey = getCacheKey(mediaType, mediaId);
   const [fetchState, setFetchState] = useState<FetchState>(() => {
-    const cached = detailsCache.get(cacheKey);
+    const cached = cachedDetails(mediaType, mediaId);
     return cached ? { status: "success", data: cached } : { status: "loading" };
   });
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -58,19 +46,9 @@ function OpenDialog({
     if (fetchState.status !== "loading") return;
     const controller = new AbortController();
 
-    fetch(`/api/tmdb/details?type=${mediaType}&id=${mediaId}`, {
-      signal: controller.signal,
-    })
-      .then(async (res) => {
-        if (!res.ok) {
-          const body = await res.json().catch(() => ({}));
-          throw new Error(body.message || `Failed to load details`);
-        }
-        return res.json() as Promise<MediaDetails>;
-      })
+    loadDetails(mediaType, mediaId, controller.signal)
       .then((data) => {
         if (controller.signal.aborted) return;
-        detailsCache.set(cacheKey, data);
         setFetchState({ status: "success", data });
       })
       .catch((err) => {
@@ -83,7 +61,7 @@ function OpenDialog({
       });
 
     return () => controller.abort();
-  }, [cacheKey, fetchState.status, mediaId, mediaType]);
+  }, [fetchState.status, mediaId, mediaType]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
