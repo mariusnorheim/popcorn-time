@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 :root {
+  scrollbar-gutter: stable;
   color-scheme: dark;
   --night: #090f17;
   --ice: #9ae3f1;

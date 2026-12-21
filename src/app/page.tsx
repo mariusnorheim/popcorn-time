@@ -19,6 +19,7 @@ import {
   loadDailyPick,
   localDay,
 } from "~/lib/daily-pick";
+import initialGenres from "~/lib/genres.json";
 import { extractYear } from "~/lib/format-year";
 
 type Title = MovieResult | TvResult;
@@ -219,7 +220,13 @@ export default function HomePage() {
   const [section, setSection] = useState<Section>("movie");
   const [sort, setSort] = useState<SortMode>("trending");
   const [period, setPeriod] = useState<TimeWindow>("week");
-  const [genres, setGenres] = useState<Genre[]>([]);
+  const [genreCache, setGenreCache] = useState<
+    Partial<Record<Movie["type"], Genre[]>>
+  >({});
+  const genres =
+    section === "watchlist"
+      ? []
+      : (genreCache[section] ?? initialGenres[section]);
   const [selected, setSelected] = useState<number[]>([]);
   const [query, setQuery] = useState("");
   const [current, setCurrent] = useState<Movie | null>(null);
@@ -276,23 +283,24 @@ export default function HomePage() {
   }
 
   useEffect(() => {
-    if (section === "watchlist") return;
+    if (section === "watchlist" || genreCache[section]) return;
     const controller = new AbortController();
     fetch(`/api/tmdb/genres?type=${section}`, { signal: controller.signal })
       .then(async (res) =>
         res.ok ? (res.json() as Promise<{ genres: Genre[] }>) : null,
       )
       .then((data) => {
-        if (!controller.signal.aborted) setGenres(data?.genres ?? []);
+        const list = data?.genres;
+        if (!controller.signal.aborted && Array.isArray(list) && list.length)
+          setGenreCache((cache) => ({ ...cache, [section]: list }));
       })
       .catch(() => {
-        if (!controller.signal.aborted) setGenres([]);
+        // Keep the bundled TMDB genres available when the refresh fails.
       });
     return () => controller.abort();
-  }, [section]);
+  }, [section, genreCache]);
 
   function navigate(next: Section) {
-    if (next !== section) setGenres([]);
     setSection(next);
     setSelected([]);
     setQuery("");

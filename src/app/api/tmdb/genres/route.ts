@@ -18,7 +18,9 @@ export async function GET(req: Request) {
   try {
     const res =
       type === "movie" ? await moviedb.genreMovieList() : await moviedb.genreTvList();
-    return NextResponse.json(res);
+    return NextResponse.json(res, {
+      headers: { "Cache-Control": "public, max-age=86400, s-maxage=86400" },
+    });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Unknown error";
     return NextResponse.json(
