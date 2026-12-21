@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Popcorn Time · Layout studies</title>
+    <title>Popcorn Tonight · Layout studies</title>
     <link rel="stylesheet" href="layouts.css" />
   </head>
   <body>
@@ -350,7 +350,7 @@
             (saved.has(m.id) ? "Saved" : "Watchlist"),
           "secondary",
         );
-      const logo = () => btn("reset", icon("popcorn") + "Popcorn Time", "logo");
+      const logo = () => btn("reset", icon("popcorn") + "Popcorn Tonight", "logo");
       const mediaNav = () =>
         `<nav aria-label="Library">${["Movies", "Series", "Watchlist"].map((name, i) => btn("media:" + name, (i === 2 || layout === 3 ? icon(["film", "tv", "bookmark"][i]) : "") + name, "tab", `aria-pressed="${media === name}"`)).join("")}</nav>`;
       const search = () =>
@@ -548,7 +548,7 @@
       function show() {
         layout = [1, 2, 3, 4, 5].find((n) => location.hash === "#" + n) ?? 1;
         document.body.className = "v" + layout;
-        document.title = concepts[layout - 1] + " · Popcorn Time";
+        document.title = concepts[layout - 1] + " · Popcorn Tonight";
         document.querySelector("footer nav").innerHTML = concepts
           .map(
             (name, i) =>

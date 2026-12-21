@@ -9,7 +9,7 @@ const dmSans = localFont({
 });
 
 export const metadata = {
-  title: "Popcorn Time",
+  title: "Popcorn Tonight",
   description: "Discover movies and series and save your next watch.",
   icons: { icon: "/popcorn.svg" },
 };
