@@ -28,7 +28,22 @@ export default function Card({
   ].filter(Boolean);
   return (
     <article>
-      <button className="poster-card" onClick={onClick}>
+      <a
+        className="poster-card"
+        href={`/${movie.type}/${movie.id}`}
+        onClick={(event) => {
+          if (
+            event.metaKey ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            event.altKey ||
+            event.button !== 0
+          )
+            return;
+          event.preventDefault();
+          onClick();
+        }}
+      >
         {imageUrl ? (
           <Image
             unoptimized
@@ -46,7 +61,7 @@ export default function Card({
           <span>{info.join(" · ")}</span>
         </span>
         <Rating value={movie.rating} />
-      </button>
+      </a>
     </article>
   );
 }

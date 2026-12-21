@@ -194,7 +194,11 @@ export default function Header({
             </svg>
             Tonight’s pick
           </div>
-          <h1>{pick.title.name}</h1>
+          <h1>
+            <a href={`/${pick.title.type}/${pick.title.id}`}>
+              {pick.title.name}
+            </a>
+          </h1>
           <div className="metadata">
             <Rating value={pick.title.rating} />
             <span>{pick.title.year}</span>
