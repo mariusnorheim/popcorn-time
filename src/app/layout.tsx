@@ -1,3 +1,4 @@
+import { Analytics } from "@vercel/analytics/next";
 import "~/styles/globals.css";
 import localFont from "next/font/local";
 
@@ -20,7 +21,10 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className={dmSans.className}>{children}</body>
+      <body className={dmSans.className}>
+        {children}
+        <Analytics />
+      </body>
     </html>
   );
 }
