@@ -45,18 +45,16 @@ it("caches each public catalog for its specified lifetime", async () => {
 });
 it("shares people and raw credits across pages, expires them independently and retries incomplete searches", async () => {
   vi.spyOn(db, "searchMovie").mockResolvedValue({ results: [] });
-  const people = vi
-    .spyOn(db, "searchPerson")
-    .mockResolvedValue({
-      results: [
-        {
-          id: 23,
-          name: "Tom Hardy",
-          known_for_department: "Acting",
-          media_type: "person",
-        },
-      ],
-    });
+  const people = vi.spyOn(db, "searchPerson").mockResolvedValue({
+    results: [
+      {
+        id: 23,
+        name: "Tom Hardy",
+        known_for_department: "Acting",
+        media_type: "person",
+      },
+    ],
+  });
   const credits = vi
     .spyOn(db, "personMovieCredits")
     .mockRejectedValueOnce(new Error("offline"))
@@ -116,4 +114,13 @@ it("propagates optional lookup throttling and suppresses further calls until Ret
   expect(cachedDetails("movie", 47)).toBeUndefined();
   expect(retrySeconds(new Date(Date.now() + 60000).toUTCString())).toBe(60);
   expect(tmdbError(new Error()).headers.get("Cache-Control")).toBe("no-store");
+});
+
+it("retains the longer cooldown when concurrent responses disagree", async () => {
+  const fail = (seconds: string) =>
+    upstream(async () => {
+      throw { response: { status: 429, headers: { "retry-after": seconds } } };
+    }).catch(tmdbError);
+  const [, short] = await Promise.all([fail("60"), fail("1")]);
+  expect(short.headers.get("Retry-After")).toBe("60");
 });

@@ -342,8 +342,12 @@ export default function HomePage() {
       )
       .then((data) => {
         const list = data?.genres;
-        if (!controller.signal.aborted && Array.isArray(list) && list.length)
+        if (!controller.signal.aborted && Array.isArray(list) && list.length) {
           setGenreCache((cache) => ({ ...cache, [section]: list }));
+          setSelected((ids) =>
+            ids.filter((id) => list.some((genre) => genre.id === id)),
+          );
+        }
       })
       .catch(() => {});
     return () => controller.abort();

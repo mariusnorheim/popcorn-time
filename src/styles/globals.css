@@ -403,7 +403,7 @@ dialog .save[aria-pressed="true"] {
 .poster-group {
   display: grid;
   grid-column: 1 / -1;
-  grid-template-columns: subgrid;
+  grid-template-columns: inherit;
   gap: inherit;
 }
 .poster-card {

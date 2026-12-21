@@ -18,6 +18,8 @@ export default function PosterGroup({
     const el = group.current;
     if (
       !complete ||
+      pinned ||
+      focused ||
       !el ||
       !window.IntersectionObserver ||
       !window.ResizeObserver
@@ -26,7 +28,8 @@ export default function PosterGroup({
     let near = true;
     let width = el.getBoundingClientRect().width;
     const visible = new IntersectionObserver(
-      ([entry]) => {
+      (entries) => {
+        const entry = entries.at(-1);
         if (!entry) return;
         near = entry.isIntersecting;
         setHeight(near ? 0 : el.getBoundingClientRect().height);
@@ -46,13 +49,16 @@ export default function PosterGroup({
       visible.disconnect();
       size.disconnect();
     };
-  }, [complete]);
+  }, [complete, pinned, focused]);
 
   return (
     <div
       ref={group}
       className="poster-group"
-      onFocus={() => setFocused(true)}
+      onFocus={() => {
+        setHeight(0);
+        setFocused(true);
+      }}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);
       }}
@@ -61,6 +67,7 @@ export default function PosterGroup({
       {hidden ? (
         <button
           className="sr-only"
+          onClick={(e) => e.currentTarget.focus()}
           onFocus={(e) => {
             const backwards =
               e.relatedTarget instanceof Node &&

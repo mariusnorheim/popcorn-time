@@ -42,7 +42,7 @@ export async function upstream<T>(load: () => Promise<T>): Promise<T> {
     if (response?.status !== 429) throw error;
     const seconds = retrySeconds(response.headers?.["retry-after"] ?? null);
     resumeAt = Math.max(resumeAt, Date.now() + seconds * 1000);
-    throw new Limited(seconds);
+    throw new Limited(Math.max(1, Math.ceil((resumeAt - Date.now()) / 1000)));
   }
 }
 
@@ -64,7 +64,9 @@ export function tmdbError(error: unknown) {
     {
       ok: false,
       error: limited ? "RATE_LIMITED" : "TMDB_REQUEST_FAILED",
-      message: limited ? "Please try again later." : "Could not load titles.",
+      message: limited
+        ? "Please try again later."
+        : "The service is temporarily unavailable.",
     },
     { status: limited ? 429 : 502, headers },
   );
