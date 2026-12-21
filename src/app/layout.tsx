@@ -8,9 +8,22 @@ const dmSans = localFont({
   display: "swap",
 });
 
+const url = "https://popcorntonight.com/";
+const title = "Popcorn Tonight - Find Movies and TV Shows to Watch";
+const description =
+  "Find something to watch tonight with daily movie and TV picks. Browse trending titles, filter by genre, search by actor and save favorites to your watchlist.";
+
 export const metadata = {
-  title: "Popcorn Tonight",
-  description: "Discover movies and series and save your next watch.",
+  title,
+  description,
+  alternates: { canonical: url },
+  openGraph: {
+    type: "website",
+    siteName: "Popcorn Tonight",
+    url,
+    title,
+    description,
+  },
   icons: { icon: "/popcorn.svg" },
 };
 
@@ -22,6 +35,19 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={dmSans.className}>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "WebSite",
+              name: "Popcorn Tonight",
+              url,
+              description,
+              inLanguage: "en",
+            }),
+          }}
+        />
         {children}
         <Analytics />
       </body>

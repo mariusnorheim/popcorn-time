@@ -1,0 +1,9 @@
+# Popcorn Tonight
+
+> Popcorn Tonight helps people choose a movie or TV series to watch.
+
+## Explore
+
+- [Popcorn Tonight](https://popcorntonight.com/): Browse daily picks, trending, popular and top-rated titles. Filter by genre, search by title or actor, and save picks to a watchlist.
+
+Movie and series information comes from TMDB. Popcorn Tonight does not stream movies or episodes. Watchlists are stored in the visitor's browser.
