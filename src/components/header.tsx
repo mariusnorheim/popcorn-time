@@ -202,7 +202,10 @@ export default function Header({
             {pick.title.genre && <span>{pick.title.genre}</span>}
           </div>
           <p>{pick.summary}</p>
-          <div className="actions">
+          <fieldset
+            className="actions disabled:opacity-50"
+            disabled={daily?.pendingDetails}
+          >
             <button
               className="orbit-button primary"
               onClick={() => open(pick.title)}
@@ -216,7 +219,7 @@ export default function Header({
               saved={saved(pick.title)}
               toggle={() => toggle(pick.title)}
             />
-          </div>
+          </fieldset>
         </div>
       )}
     </header>

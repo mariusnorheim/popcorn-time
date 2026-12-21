@@ -294,7 +294,10 @@ it("renders the backdrop and loads the first six posters before details arrive",
   expect(posters[5]).toHaveAttribute("loading", "eager");
   expect(posters[6]).toHaveAttribute("loading", "lazy");
 
-  finishDetails(Response.json({ runtime: 120 }));
+  const save = screen.getByText("Watchlist", { selector: ".save" });
+  expect(save).toBeDisabled();
+  finishDetails(Response.json({ runtime: 120, genre: "Drama" }));
   await screen.findByText("2h");
+  expect(save).toBeEnabled();
   expect(container.querySelector(".daily-art img")).toBe(backdrop);
 });

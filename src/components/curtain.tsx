@@ -10,14 +10,21 @@ const start = `
       const skip = () => { curtain.hidden = true; };
       document.addEventListener("focusin", skip, { once: true });
       curtain.addEventListener("animationend", skip, { once: true });
+      for (const src of ["/curtain-closed.webp", "/curtain.webp"]) {
+        const preload = document.createElement("link");
+        preload.rel = "preload";
+        preload.as = "image";
+        preload.href = src;
+        if (src === "/curtain.webp") {
+          preload.onload = () => curtain.classList.add("loaded");
+        } else {
+          preload.fetchPriority = "high";
+        }
+        preload.onerror = skip;
+        document.head.append(preload);
+      }
       curtain.hidden = false;
-      const preload = document.createElement("link");
-      preload.rel = "preload";
-      preload.as = "image";
-      preload.href = "/curtain.webp";
-      preload.onload = () => curtain.classList.add("loaded");
-      preload.onerror = skip;
-      document.head.append(preload);
+      // Cap the wait for artwork. Skip a late animation rather than covering the page again.
       setTimeout(() => {
         if (curtain.classList.contains("loaded")) curtain.classList.add("opening");
         else skip();
