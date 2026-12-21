@@ -127,11 +127,11 @@ export default function Header({
         <button
           className="wordmark"
           onClick={() => navigate("movie")}
-          aria-label="Popcorn Time home"
+          aria-label="Popcorn Tonight home"
         >
           <Image src="/popcorn.svg" width={41} height={41} alt="" unoptimized />
           <span>
-            Popcorn <span>Time</span>
+            Popcorn <span>Tonight</span>
           </span>
         </button>
         <nav aria-label="Library">
