@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { admit, cachedJson, tmdbError, upstream } from "~/lib/tmdb-server";
 import { MovieDb } from "moviedb-promise";
 import { env } from "~/env";
 
@@ -16,17 +16,12 @@ export async function GET(req: Request) {
   const moviedb = new MovieDb(env.TMDB_API_KEY);
 
   try {
-    const res =
-      type === "movie" ? await moviedb.genreMovieList() : await moviedb.genreTvList();
-    return NextResponse.json(res, {
-      headers: { "Cache-Control": "public, max-age=86400, s-maxage=86400" },
-    });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : "Unknown error";
-    return NextResponse.json(
-      { ok: false, error: "TMDB_GENRES_FAILED", message },
-      { status: 502 },
+    admit(req);
+    const res = await upstream(() =>
+      type === "movie" ? moviedb.genreMovieList() : moviedb.genreTvList(),
     );
+    return cachedJson(res, 86400);
+  } catch (err) {
+    return tmdbError(err);
   }
 }
-

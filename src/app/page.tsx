@@ -1,8 +1,10 @@
 "use client";
 
+import { Cooldown, fetchTmdb } from "~/lib/tmdb-client";
 import { useEffect, useRef, useState } from "react";
 import type { MovieResult, TvResult } from "moviedb-promise";
 import Header, { SaveButton, type Section } from "@components/header";
+import PosterGroup from "@components/poster-group";
 import Card from "@components/card";
 import Curtain from "@components/curtain";
 import DetailModal from "@components/detail-modal";
@@ -25,27 +27,57 @@ import { extractYear } from "~/lib/format-year";
 type Title = MovieResult | TvResult;
 type Open = (movie: Movie) => void;
 
-function Posters({ movies, open }: { movies: Movie[]; open: Open }) {
+function Posters({
+  movies,
+  open,
+  current,
+}: {
+  movies: Movie[];
+  open: Open;
+  current?: Movie | null;
+}) {
+  // A full group ends on a row boundary at every grid width (2–6 columns).
+  const groupSize = 60;
   return (
     <div className="posters">
-      {movies.map((movie, index) => (
-        <Card
-          key={keyFor(movie)}
-          eager={index < 6}
-          movie={movie}
-          imageUrl={
-            movie.poster
-              ? `https://image.tmdb.org/t/p/w400${movie.poster}`
-              : undefined
-          }
-          onClick={() => open(movie)}
-        />
-      ))}
+      {Array.from(
+        { length: Math.ceil(movies.length / groupSize) },
+        (_, group) => {
+          const start = group * groupSize;
+          const cards = movies.slice(start, start + groupSize);
+          return (
+            <PosterGroup
+              key={group}
+              complete={cards.length === groupSize}
+              pinned={cards.some(
+                (m) => m.id === current?.id && m.type === current.type,
+              )}
+            >
+              {() =>
+                cards.map((movie, index) => (
+                  <Card
+                    key={keyFor(movie)}
+                    eager={start + index < 6}
+                    movie={movie}
+                    imageUrl={
+                      movie.poster
+                        ? `https://image.tmdb.org/t/p/w400${movie.poster}`
+                        : undefined
+                    }
+                    onClick={() => open(movie)}
+                  />
+                ))
+              }
+            </PosterGroup>
+          );
+        },
+      )}
     </div>
   );
 }
 
 function Results({
+  current,
   onLoaded,
   params,
   weekly,
@@ -54,6 +86,7 @@ function Results({
   filter,
   open,
 }: {
+  current: Movie | null;
   onLoaded: (loaded: boolean) => void;
   params: string;
   weekly?: ReturnType<typeof createWeeklyLoader>;
@@ -66,7 +99,16 @@ function Results({
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [wait, setWait] = useState(0);
   const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!wait) return;
+    const timer = setTimeout(
+      () => setWait(0),
+      Math.min(2147483647, Math.max(0, wait - Date.now())),
+    );
+    return () => clearTimeout(timer);
+  }, [wait]);
   const sentinel = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -78,7 +120,7 @@ function Results({
         if (weekly && page === 1) {
           data = await weekly(type, controller.signal);
         } else {
-          const response = await fetch(`/api/tmdb?${params}&page=${page}`, {
+          const response = await fetchTmdb(`/api/tmdb?${params}&page=${page}`, {
             signal: controller.signal,
           });
           if (!response.ok) throw new Error("Request failed");
@@ -97,8 +139,11 @@ function Results({
           );
         });
         setHasMore(page < Math.min(500, data.total_pages ?? 1));
-      } catch {
-        if (!controller.signal.aborted) setFailed(true);
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          if (error instanceof Cooldown) setWait(error.until);
+          setFailed(true);
+        }
       } finally {
         if (!controller.signal.aborted) {
           setLoading(false);
@@ -116,7 +161,6 @@ function Results({
     };
   }, [loading, page, params, type, weekly, onLoaded]);
 
-  // Trending does not accept a genre filter. Match the loaded pages locally.
   const movies: Movie[] = [];
   for (const item of items) {
     if (!item.id || !filter.every((id) => item.genre_ids?.includes(id)))
@@ -143,7 +187,6 @@ function Results({
     setPage(page + 1);
     setLoading(true);
   }
-  // Keep manual paging for sparse local filters, so an empty page can't trigger a flood of requests.
   const auto = filter.length === 0 && hasMore && !loading && !failed;
   useEffect(() => {
     const el = sentinel.current;
@@ -164,7 +207,12 @@ function Results({
 
   return (
     <>
-      <Posters movies={movies} open={open} />
+      <Posters
+        key={filter.join(",")}
+        current={current}
+        movies={movies}
+        open={open}
+      />
       <div className="catalog-status" role="status">
         {loading ? (
           page === 1 ? (
@@ -174,9 +222,12 @@ function Results({
           )
         ) : failed ? (
           <>
-            Couldn’t load results.
+            {wait
+              ? "Too many requests. Please wait before retrying."
+              : "Couldn’t load results."}
             <button
               className="orbit-button save"
+              disabled={!!wait}
               onClick={() => {
                 setFailed(false);
                 setLoading(true);
@@ -285,7 +336,7 @@ export default function HomePage() {
   useEffect(() => {
     if (section === "watchlist" || genreCache[section]) return;
     const controller = new AbortController();
-    fetch(`/api/tmdb/genres?type=${section}`, { signal: controller.signal })
+    fetchTmdb(`/api/tmdb/genres?type=${section}`, { signal: controller.signal })
       .then(async (res) =>
         res.ok ? (res.json() as Promise<{ genres: Genre[] }>) : null,
       )
@@ -294,9 +345,7 @@ export default function HomePage() {
         if (!controller.signal.aborted && Array.isArray(list) && list.length)
           setGenreCache((cache) => ({ ...cache, [section]: list }));
       })
-      .catch(() => {
-        // Keep the bundled TMDB genres available when the refresh fails.
-      });
+      .catch(() => {});
     return () => controller.abort();
   }, [section, genreCache]);
 
@@ -343,14 +392,14 @@ export default function HomePage() {
     return () => controller.abort();
   }, [daily.day, featured, weekly]);
 
-  const params = new URLSearchParams({
-    type: section,
-    sort,
-    timeWindow: period,
-  });
+  const params = new URLSearchParams({ type: section });
   if (search) params.set("q", search);
-  else if (sort !== "trending" && selected.length)
-    params.set("genres", selected.join(","));
+  else {
+    params.set("sort", sort);
+    if (sort === "trending") params.set("timeWindow", period);
+    else if (selected.length)
+      params.set("genres", [...selected].sort((a, b) => a - b).join(","));
+  }
   const visibleSaved = watchlist.filter((m) =>
     m.name.toLowerCase().includes(search.toLowerCase()),
   );
@@ -379,7 +428,12 @@ export default function HomePage() {
             <h1 className="library-heading" tabIndex={-1}>
               Watchlist
             </h1>
-            <Posters open={setCurrent} movies={visibleSaved} />
+            <Posters
+              key={search}
+              current={current}
+              open={setCurrent}
+              movies={visibleSaved}
+            />
             {!watchlist.length ? (
               <p>
                 Open a movie or series and choose Watchlist to save it here.
@@ -404,6 +458,7 @@ export default function HomePage() {
               />
             )}
             <Results
+              current={current}
               key={params.toString()}
               onLoaded={setGridReady}
               params={params.toString()}

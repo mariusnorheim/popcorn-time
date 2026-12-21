@@ -400,6 +400,12 @@ dialog .save[aria-pressed="true"] {
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 32px 22px;
 }
+.poster-group {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  gap: inherit;
+}
 .poster-card {
   width: 100%;
   display: grid;

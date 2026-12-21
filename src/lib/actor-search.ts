@@ -1,3 +1,4 @@
+import { memoizeLookup, upstream, optionalFailure } from "./tmdb-server";
 import type { MovieDb, PersonResult } from "moviedb-promise";
 import type { MediaItem } from "./search-filter";
 
@@ -94,24 +95,46 @@ function rankCredits(
   );
 }
 
+export function createActorLookups() {
+  return {
+    people: memoizeLookup<Awaited<ReturnType<MovieDb["searchPerson"]>>>(
+      300,
+      128,
+    ),
+    credits: memoizeLookup<
+      Awaited<ReturnType<MovieDb["personMovieCredits" | "personTvCredits"]>>
+    >(86400, 64),
+  };
+}
+
 export async function searchTitles(
   db: MovieDb,
   type: "movie" | "tv",
   q: string,
   page: number,
   castId?: number,
+  onPartial = () => {},
+  cache = createActorLookups(),
 ) {
+  function fallback(error: unknown) {
+    onPartial();
+    return optionalFailure(error);
+  }
   const [titles, people] = await Promise.all([
     castId
       ? null
       : type === "movie"
-        ? db.searchMovie({ query: q, page, include_adult: false })
-        : db.searchTv({ query: q, page }),
+        ? upstream(() =>
+            db.searchMovie({ query: q, page, include_adult: false }),
+          )
+        : upstream(() => db.searchTv({ query: q, page })),
     castId
       ? null
-      : db
-          .searchPerson({ query: q, page: 1, include_adult: false })
-          .catch(() => null),
+      : cache
+          .people(q, () =>
+            db.searchPerson({ query: q, page: 1, include_adult: false }),
+          )
+          .catch(fallback),
   ]);
   const query = normalize(q);
   const results: Credit[] = titles?.results ?? [];
@@ -121,15 +144,15 @@ export async function searchTitles(
     : matchingActor(people?.results ?? [], query, exact.length > 0);
   if (!actor?.id) return titles;
 
-  // TV discovery ignores with_cast. Both credit endpoints return the complete cast list.
-  const response = await (
-    type === "movie"
-      ? db.personMovieCredits(actor.id)
-      : db.personTvCredits(actor.id)
-  ).catch((error) => {
-    if (castId) throw error;
-    return null;
-  });
+  const id = actor.id;
+  const response = await cache
+    .credits(`${type}:${id}`, () =>
+      type === "movie" ? db.personMovieCredits(id) : db.personTvCredits(id),
+    )
+    .catch((error: unknown) => {
+      if (castId) throw error;
+      return fallback(error);
+    });
   if (!response?.cast?.length && titles) return titles;
   const credits = rankCredits(response?.cast ?? [], actor, type);
   const start = (page - 1) * 20;
