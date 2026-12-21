@@ -48,6 +48,33 @@ afterEach(() => {
   fetchMock.mockReset();
 });
 
+it("offers the right genres immediately, even if TMDB fails", async () => {
+  fetchMock.mockResolvedValueOnce(new Response(null, { status: 502 }));
+  render(<Home />);
+  const menu = screen.getByText("All genres", { selector: "summary" });
+  fireEvent.click(menu);
+  expect(screen.getByRole("checkbox", { name: "Action" })).toBeInTheDocument();
+  await screen.findByText("Past Lives");
+  expect(menu).toBeInTheDocument();
+  fireEvent.click(screen.getByText("Series"));
+  expect(screen.getByText("Action & Adventure")).toBeInTheDocument();
+  await screen.findByText("Twin Peaks");
+});
+
+it("reuses refreshed genres when returning to a section", async () => {
+  render(<Home />);
+  await screen.findByText("Past Lives");
+  fireEvent.click(screen.getByText("Series"));
+  await screen.findByText("Twin Peaks");
+  fireEvent.click(screen.getByText("Movies"));
+  await screen.findByText("Past Lives");
+  expect(
+    fetchMock.mock.calls.filter(([url]) =>
+      String(url).includes("/genres?type=movie"),
+    ),
+  ).toHaveLength(1);
+});
+
 it("keeps saved movies and series with the same numeric ID separate after reload", async () => {
   const { unmount } = render(<Home />);
   fireEvent.click(await screen.findByText("Watchlist", { selector: ".save" }));

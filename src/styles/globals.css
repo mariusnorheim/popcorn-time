@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 :root {
+  scrollbar-gutter: stable;
   color-scheme: dark;
   --night: #090f17;
   --ice: #9ae3f1;
@@ -398,6 +399,12 @@ dialog .save[aria-pressed="true"] {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 32px 22px;
+}
+.poster-group {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: inherit;
+  gap: inherit;
 }
 .poster-card {
   width: 100%;

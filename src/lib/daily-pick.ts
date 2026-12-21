@@ -1,3 +1,4 @@
+import { fetchTmdb } from "./tmdb-client";
 import type { MovieResult, TvResult } from "moviedb-promise";
 import { z } from "zod";
 import { loadDetails } from "./media-details";
@@ -16,7 +17,7 @@ export function localDay(date: Date) {
 }
 
 async function fetchWeekly(type: Type, signal: AbortSignal) {
-  const response = await fetch(
+  const response = await fetchTmdb(
     `/api/tmdb?type=${type}&sort=trending&timeWindow=week&page=1`,
     { signal },
   );

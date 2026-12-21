@@ -1,3 +1,4 @@
+import { admit, cachedJson, tmdbError, upstream } from "~/lib/tmdb-server";
 import { NextResponse } from "next/server";
 import { MovieDb } from "moviedb-promise";
 import { env } from "~/env";
@@ -35,10 +36,8 @@ export type MediaDetails = {
   media_type: MediaType;
   runtime?: number;
   genre?: string;
-  // TV-specific
   number_of_seasons?: number;
   number_of_episodes?: number;
-  // Cast
   cast: CastMember[];
 };
 
@@ -52,31 +51,37 @@ export async function GET(req: Request) {
 
   if (!id) {
     return NextResponse.json(
-      { ok: false, error: "INVALID_ID", message: "Missing or invalid id parameter" },
-      { status: 400 }
+      {
+        ok: false,
+        error: "INVALID_ID",
+        message: "Missing or invalid id parameter",
+      },
+      { status: 400 },
     );
   }
 
   const moviedb = new MovieDb(env.TMDB_API_KEY);
 
   try {
+    admit(req);
     if (type === "movie") {
-      const res = await moviedb.movieInfo({
-        id,
-        append_to_response: "credits",
-      });
+      const res = await upstream(() =>
+        moviedb.movieInfo({
+          id,
+          append_to_response: "credits",
+        }),
+      );
 
-      const credits = (res as any).credits;
+      const credits = (res as { credits?: { cast?: CastMember[] } }).credits;
       const cast: CastMember[] = (credits?.cast ?? [])
         .slice(0, 12)
-        .map((c: any) => ({
+        .map((c) => ({
           id: c.id,
           name: c.name,
           character: c.character ?? "",
           profile_path: c.profile_path,
         }));
 
-      // Extract year from release_date (format: "YYYY-MM-DD")
       const releaseYear = res.release_date
         ? parseInt(res.release_date.slice(0, 4), 10)
         : null;
@@ -97,26 +102,24 @@ export async function GET(req: Request) {
         cast,
       };
 
-      return NextResponse.json(details);
+      return cachedJson(details, 86400);
     }
 
-    // TV show
-    const res = await moviedb.tvInfo({
-      id,
-      append_to_response: "credits",
-    });
+    const res = await upstream(() =>
+      moviedb.tvInfo({
+        id,
+        append_to_response: "credits",
+      }),
+    );
 
-    const credits = (res as any).credits;
-    const cast: CastMember[] = (credits?.cast ?? [])
-      .slice(0, 12)
-      .map((c: any) => ({
-        id: c.id,
-        name: c.name,
-        character: c.character ?? "",
-        profile_path: c.profile_path,
-      }));
+    const credits = (res as { credits?: { cast?: CastMember[] } }).credits;
+    const cast: CastMember[] = (credits?.cast ?? []).slice(0, 12).map((c) => ({
+      id: c.id,
+      name: c.name,
+      character: c.character ?? "",
+      profile_path: c.profile_path,
+    }));
 
-    // Extract year from first_air_date (format: "YYYY-MM-DD")
     const releaseYear = res.first_air_date
       ? parseInt(res.first_air_date.slice(0, 4), 10)
       : null;
@@ -138,12 +141,8 @@ export async function GET(req: Request) {
       cast,
     };
 
-    return NextResponse.json(details);
+    return cachedJson(details, 86400);
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Unknown error";
-    return NextResponse.json(
-      { ok: false, error: "TMDB_REQUEST_FAILED", message },
-      { status: 502 }
-    );
+    return tmdbError(err);
   }
 }

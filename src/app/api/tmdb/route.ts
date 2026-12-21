@@ -1,7 +1,9 @@
-import { NextResponse } from "next/server";
+import { admit, cachedJson, tmdbError, upstream } from "~/lib/tmdb-server";
 import { MovieDb } from "moviedb-promise";
-import { searchTitles } from "~/lib/actor-search";
+import { createActorLookups, searchTitles } from "~/lib/actor-search";
 import { env } from "~/env";
+
+const actors = createActorLookups();
 
 type MediaType = "movie" | "tv";
 type SortMode = "trending" | "popular" | "top_rated";
@@ -62,52 +64,60 @@ export async function GET(req: Request) {
   const moviedb = new MovieDb(env.TMDB_API_KEY);
 
   try {
+    admit(req);
     if (q || castId) {
-      return NextResponse.json(
-        await searchTitles(moviedb, type, q ?? "", page, castId),
+      let complete = true;
+      const data = await searchTitles(
+        moviedb,
+        type,
+        q ?? "",
+        page,
+        castId,
+        () => {
+          complete = false;
+        },
+        actors,
       );
+      return cachedJson(data, complete ? 300 : 0);
     }
 
     if (sort === "trending") {
-      // Pass page alongside the time window so the client retains its API parameters.
       const trending = {
         media_type: type,
         time_window: timeWindow,
         page,
       };
-      const res = await moviedb.trending(trending);
-      return NextResponse.json(res);
+      const res = await upstream(() => moviedb.trending(trending));
+      return cachedJson(res, 900);
     }
 
-    // For Popular/Top rated we use "discover" so we can apply genres.
     const with_genres = genreIds.length > 0 ? genreIds.join(",") : undefined;
     const sort_by =
       sort === "popular" ? "popularity.desc" : "vote_average.desc";
 
     const res =
       type === "movie"
-        ? await moviedb.discoverMovie({
-            sort_by,
-            with_genres,
-            include_adult: false,
-            include_video: false,
-            page,
-            "vote_count.gte": 200,
-          })
-        : await moviedb.discoverTv({
-            sort_by,
-            with_genres,
-            page,
-            "vote_count.gte": 200,
-          });
+        ? await upstream(() =>
+            moviedb.discoverMovie({
+              sort_by,
+              with_genres,
+              include_adult: false,
+              include_video: false,
+              page,
+              "vote_count.gte": 200,
+            }),
+          )
+        : await upstream(() =>
+            moviedb.discoverTv({
+              sort_by,
+              with_genres,
+              page,
+              "vote_count.gte": 200,
+            }),
+          );
 
-    return NextResponse.json(res);
+    return cachedJson(res, sort === "popular" ? 3600 : 21600);
   } catch (err) {
-    // Avoid leaking upstream details; include a small hint for debugging
-    const message = err instanceof Error ? err.message : "Unknown error";
-    return NextResponse.json(
-      { ok: false, error: "TMDB_REQUEST_FAILED", message },
-      { status: 502 },
-    );
+    return tmdbError(err);
   }
 }
