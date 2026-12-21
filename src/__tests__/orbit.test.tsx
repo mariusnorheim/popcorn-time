@@ -260,3 +260,44 @@ it("shares weekly trends with the grid and refreshes a live pick at local midnig
     vi.useRealTimers();
   }
 });
+
+it("renders the backdrop and loads the first six posters before details arrive", async () => {
+  let finishDetails!: (response: Response) => void;
+  const details = new Promise<Response>((resolve) => {
+    finishDetails = resolve;
+  });
+  const results = Array.from({ length: 7 }, (_, i) => ({
+    id: i + 1,
+    media_type: "movie",
+    title: "Pick " + i,
+    poster_path: "/poster.jpg",
+    backdrop_path: "/scene.jpg",
+    release_date: "2000-01-01",
+    vote_average: 8,
+    vote_count: 200,
+    overview: "A story.",
+  }));
+  fetchMock.mockImplementation(async (url: string) => {
+    if (url.includes("/genres")) return Response.json({ genres: [] });
+    if (url.includes("/details")) return details;
+    return Response.json({ results, total_pages: 1 });
+  });
+
+  const { container } = render(<Home />);
+  await screen.findByRole("heading", { name: /^Pick / });
+  const backdrop = container.querySelector(".daily-art img");
+  expect(backdrop).toHaveAttribute(
+    "src",
+    expect.stringContaining("/scene.jpg"),
+  );
+  const posters = container.querySelectorAll(".posters img");
+  expect(posters[5]).toHaveAttribute("loading", "eager");
+  expect(posters[6]).toHaveAttribute("loading", "lazy");
+
+  const save = screen.getByText("Watchlist", { selector: ".save" });
+  expect(save).toBeDisabled();
+  finishDetails(Response.json({ runtime: 120, genre: "Drama" }));
+  await screen.findByText("2h");
+  expect(save).toBeEnabled();
+  expect(container.querySelector(".daily-art img")).toBe(backdrop);
+});

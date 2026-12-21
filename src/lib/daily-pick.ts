@@ -70,7 +70,9 @@ const pickSchema = z.object({
   backdrop: artwork,
   length: z.string().optional(),
 });
-export type DailyPick = z.infer<typeof pickSchema>;
+export type DailyPick = z.infer<typeof pickSchema> & {
+  pendingDetails?: boolean;
+};
 const logSchema = z.object({
   day: z.number().int(),
   pick: pickSchema,
@@ -145,6 +147,7 @@ export async function loadDailyPick(
   day: number,
   weekly: ReturnType<typeof createWeeklyLoader>,
   signal: AbortSignal,
+  onSelected?: (pick: DailyPick) => void,
 ) {
   const log = readLog(type);
   const pinned = log?.day === day ? log : null;
@@ -158,6 +161,8 @@ export async function loadDailyPick(
   signal.throwIfAborted();
   if (!pick) return null;
 
+  // Start rendering the backdrop while runtime and genre are in flight.
+  onSelected?.({ ...pick, title: { ...pick.title }, pendingDetails: true });
   let detailsLoaded = false;
   try {
     const {
