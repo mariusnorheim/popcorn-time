@@ -14,10 +14,12 @@ export function Rating({ value }: { value?: number }) {
 export default function Card({
   movie,
   imageUrl,
+  eager,
   onClick,
 }: {
   movie: Movie;
   imageUrl?: string;
+  eager: boolean;
   onClick: () => void;
 }) {
   const info = [
@@ -34,7 +36,7 @@ export default function Card({
             width={400}
             height={600}
             alt=""
-            loading="lazy"
+            loading={eager ? "eager" : "lazy"}
           />
         ) : (
           <span className="missing">No poster</span>

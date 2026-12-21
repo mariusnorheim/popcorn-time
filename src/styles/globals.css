@@ -14,6 +14,34 @@ body {
   font-weight: 500;
   line-height: 1.45;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  #curtain {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background: var(--night) url(/curtain-closed.webp) center / 100% 100%
+      no-repeat;
+  }
+  #curtain.loaded.opening {
+    background-image: url(/curtain.webp);
+    background-color: transparent;
+    animation: curtain-reveal 1.9s forwards;
+  }
+}
+
+/* The WebP opens to transparency. Bound its lifetime even on slow loads. */
+@keyframes curtain-reveal {
+  90% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
 button,
 summary,
 select {

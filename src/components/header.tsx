@@ -80,6 +80,7 @@ function PickBackdrop({ pick }: { pick: DailyPick }) {
         fill
         unoptimized
         loading="eager"
+        fetchPriority="high"
         alt=""
         className={failed ? "scale-110 opacity-40 blur-2xl" : undefined}
         src={

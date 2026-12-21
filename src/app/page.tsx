@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { MovieResult, TvResult } from "moviedb-promise";
 import Header, { SaveButton, type Section } from "@components/header";
 import Card from "@components/card";
+import Curtain from "@components/curtain";
 import DetailModal from "@components/detail-modal";
 import FilterBar, {
   type Genre,
@@ -26,9 +27,10 @@ type Open = (movie: Movie) => void;
 function Posters({ movies, open }: { movies: Movie[]; open: Open }) {
   return (
     <div className="posters">
-      {movies.map((movie) => (
+      {movies.map((movie, index) => (
         <Card
           key={keyFor(movie)}
+          eager={index < 6}
           movie={movie}
           imageUrl={
             movie.poster
@@ -43,6 +45,7 @@ function Posters({ movies, open }: { movies: Movie[]; open: Open }) {
 }
 
 function Results({
+  onLoaded,
   params,
   weekly,
   type,
@@ -50,6 +53,7 @@ function Results({
   filter,
   open,
 }: {
+  onLoaded: (loaded: boolean) => void;
   params: string;
   weekly?: ReturnType<typeof createWeeklyLoader>;
   type: Movie["type"];
@@ -95,7 +99,10 @@ function Results({
       } catch {
         if (!controller.signal.aborted) setFailed(true);
       } finally {
-        if (!controller.signal.aborted) setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+          onLoaded(true);
+        }
       }
     }
     const delay = new URLSearchParams(params).has("q") ? 250 : 0;
@@ -106,7 +113,7 @@ function Results({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [loading, page, params, type, weekly]);
+  }, [loading, page, params, type, weekly, onLoaded]);
 
   // Trending does not accept a genre filter. Match the loaded pages locally.
   const movies: Movie[] = [];
@@ -204,6 +211,7 @@ function Results({
 const storageKey = "popcorn-time.watchlist";
 
 export default function HomePage() {
+  const [gridReady, setGridReady] = useState(false);
   const [weekly] = useState(createWeeklyLoader);
   const [daily, setDaily] = useState<
     { day: number } & Partial<Record<Movie["type"], DailyPick | null>>
@@ -315,14 +323,15 @@ export default function HomePage() {
   useEffect(() => {
     if (!featured) return;
     const controller = new AbortController();
-    loadDailyPick(featured, daily.day, weekly, controller.signal)
+    const showPick = (pick: DailyPick | null) => {
+      if (!controller.signal.aborted)
+        setDaily((prev) =>
+          prev.day === daily.day ? { ...prev, [featured]: pick } : prev,
+        );
+    };
+    loadDailyPick(featured, daily.day, weekly, controller.signal, showPick)
       .catch(() => null)
-      .then((pick) => {
-        if (!controller.signal.aborted)
-          setDaily((prev) =>
-            prev.day === daily.day ? { ...prev, [featured]: pick } : prev,
-          );
-      });
+      .then(showPick);
     return () => controller.abort();
   }, [daily.day, featured, weekly]);
 
@@ -339,6 +348,7 @@ export default function HomePage() {
   );
   return (
     <>
+      <Curtain ready={gridReady && daily.movie !== undefined} />
       <Header
         section={section}
         navigate={navigate}
@@ -387,6 +397,7 @@ export default function HomePage() {
             )}
             <Results
               key={params.toString()}
+              onLoaded={setGridReady}
               params={params.toString()}
               weekly={
                 !search && sort === "trending" && period === "week"
