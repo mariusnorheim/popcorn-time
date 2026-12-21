@@ -211,7 +211,7 @@ it("returns focus to the library after the opening card is removed", async () =>
       "Watchlist",
     ),
   );
-  const card = within(screen.getByRole("article")).getByRole("button");
+  const card = within(screen.getByRole("article")).getByRole("link");
   card.focus();
   fireEvent.click(card);
   await screen.findByText("Overview");

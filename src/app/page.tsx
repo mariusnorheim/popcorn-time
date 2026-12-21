@@ -14,7 +14,8 @@ import FilterBar, {
   type TimeWindow,
 } from "@components/filter-bar";
 import type Movie from "@models/movie";
-import { keyFor, movieSchema } from "@models/movie";
+import {useWatchlist} from "~/lib/use-watchlist";
+import { keyFor } from "@models/movie";
 import {
   createWeeklyLoader,
   type DailyPick,
@@ -260,8 +261,6 @@ function Results({
   );
 }
 
-const storageKey = "popcorn-time.watchlist";
-
 export default function HomePage() {
   const [gridReady, setGridReady] = useState(false);
   const [weekly] = useState(createWeeklyLoader);
@@ -281,57 +280,7 @@ export default function HomePage() {
   const [selected, setSelected] = useState<number[]>([]);
   const [query, setQuery] = useState("");
   const [current, setCurrent] = useState<Movie | null>(null);
-  const [watchlist, setWatchlist] = useState<Movie[]>([]);
-  const unknownEntries = useRef<unknown[]>([]);
-  const [temporary, setTemporary] = useState(false);
-  const saved = (movie: Movie) =>
-    watchlist.some((m) => keyFor(m) === keyFor(movie));
-
-  useEffect(() => {
-    function read() {
-      try {
-        const entries: unknown = JSON.parse(
-          localStorage.getItem(storageKey) ?? "[]",
-        );
-        if (!Array.isArray(entries))
-          throw new Error("Unknown watchlist format");
-        const titles: Movie[] = [];
-        const unknown: unknown[] = [];
-        for (const entry of entries) {
-          const parsed = movieSchema.safeParse(entry);
-          if (parsed.success) titles.push(parsed.data);
-          else unknown.push(entry);
-        }
-        unknownEntries.current = unknown;
-        setWatchlist(titles);
-        setTemporary(false);
-      } catch {
-        setTemporary(true);
-      }
-    }
-    read();
-    function sync(e: StorageEvent) {
-      if (!e.key || e.key === storageKey) read();
-    }
-    window.addEventListener("storage", sync);
-    return () => window.removeEventListener("storage", sync);
-  }, []);
-  function toggle(movie: Movie) {
-    const next = saved(movie)
-      ? watchlist.filter((m) => keyFor(m) !== keyFor(movie))
-      : [movie, ...watchlist];
-    setWatchlist(next);
-    // Never replace a watchlist we couldn't read.
-    if (temporary) return;
-    try {
-      localStorage.setItem(
-        storageKey,
-        JSON.stringify([...next, ...unknownEntries.current]),
-      );
-    } catch {
-      setTemporary(true);
-    }
-  }
+  const {watchlist,saved,toggle,temporary}=useWatchlist();
 
   useEffect(() => {
     if (section === "watchlist" || genreCache[section]) return;

@@ -166,7 +166,15 @@ function OpenDialog({
   );
 }
 
-function Details({ data }: { data: MediaDetails }) {
+export function Details({
+  data,
+  standalone = false,
+}: {
+  data: MediaDetails;
+  standalone?: boolean;
+}) {
+  const Heading = standalone ? "h1" : "h2";
+  const Section = standalone ? "h2" : "h3";
   const [backdrop, setBackdrop] = useState(data.backdrop_path);
   const [poster, setPoster] = useState(data.poster_path);
 
@@ -210,12 +218,12 @@ function Details({ data }: { data: MediaDetails }) {
           />
         )}
         <div className="min-w-0 space-y-2 pb-1 sm:space-y-3">
-          <h2
-            id="modal-title"
+          <Heading
+            id={standalone ? undefined : "modal-title"}
             className="text-[1.75rem] leading-[1.08] font-semibold tracking-[-0.045em] text-balance drop-shadow-md sm:text-5xl"
           >
             {data.title}
-          </h2>
+          </Heading>
           {data.original_title && data.original_title !== data.title && (
             <p className="text-sm text-slate-300">{data.original_title}</p>
           )}
@@ -232,14 +240,24 @@ function Details({ data }: { data: MediaDetails }) {
               ★ {data.vote_average.toFixed(1)}
             </span>
             <span className="text-slate-300">
-              ({data.vote_count.toLocaleString()} votes)
+              ({data.vote_count.toLocaleString("en-US")} votes)
             </span>
           </div>
         </div>
       </div>
 
       <div>
-        <h3 className="mb-2 text-lg font-semibold tracking-tight">Overview</h3>
+        {!standalone && (
+          <a
+            className="float-right ml-3 text-sm font-semibold text-[var(--ice)] hover:underline"
+            href={`/${data.media_type}/${data.id}`}
+          >
+            Full page ↗
+          </a>
+        )}
+        <Section className="mb-2 text-lg font-semibold tracking-tight">
+          Overview
+        </Section>
         <p className="leading-relaxed text-pretty text-slate-300">
           {data.overview || "No overview available."}
         </p>
@@ -247,7 +265,9 @@ function Details({ data }: { data: MediaDetails }) {
 
       {data.cast.length > 0 && (
         <div>
-          <h3 className="mb-3 text-lg font-semibold tracking-tight">Cast</h3>
+          <Section className="mb-3 text-lg font-semibold tracking-tight">
+            Cast
+          </Section>
           <div className="grid gap-4 min-[360px]:grid-cols-2 sm:grid-cols-3">
             {data.cast.map((member) => (
               <div key={member.id} className="flex items-center gap-2 sm:gap-3">
